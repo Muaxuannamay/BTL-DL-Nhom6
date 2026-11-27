@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Dataset files (do not commit large datasets / images / archives to GitHub)
+Traffic-sign-detection-VietNam/
+
