@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Dataset (downloaded via scripts/prepare_data.py)
+data/*
+!data/.gitkeep
+
+# YOLO outputs & weights
+runs/
+*.pt
+*.onnx
+*.engine
+*.torchscript
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

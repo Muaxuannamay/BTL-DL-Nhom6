@@ -1,0 +1,6 @@
+# Note: Install PyTorch with CUDA matching your GPU before or alongside these packages:
+# https://pytorch.org/get-started/locally/
+ultralytics>=8.3.0
+huggingface-hub>=0.25.0
+pyyaml>=6.0
+opencv-python>=4.9.0
