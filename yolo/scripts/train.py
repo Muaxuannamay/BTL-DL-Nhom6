@@ -1,4 +1,4 @@
-"""Train a YOLO model on the Vietnam Traffic Sign Detection dataset."""
+"""Huấn luyện YOLO (YOLO11/YOLOv8) trên bộ dữ liệu biển báo Việt Nam (hỗ trợ cân bằng lớp RFS)."""
 
 from __future__ import annotations
 
@@ -9,81 +9,57 @@ import torch
 import yaml
 from ultralytics import YOLO
 
+from prepare_data import build_balanced_train_list
+
 ROOT = Path(__file__).resolve().parent.parent
+DATA_YAML = ROOT / "configs" / "dataset.yaml"
+IMGSZ, WORKERS, RUN_NAME = 640, 2, "vn_traffic_sign"
 
 
-def verify_dataset_ready(data_yaml: Path) -> None:
-    """Ensure dataset.yaml exists and its configured train images folder is present."""
-    if not data_yaml.is_file():
-        raise SystemExit(f"Dataset config not found: {data_yaml}")
-
-    with data_yaml.open("r", encoding="utf-8") as f:
-        cfg = yaml.safe_load(f) or {}
-
-    base_path = Path(cfg.get("path", data_yaml.parent))
-    if not base_path.is_absolute():
-        base_path = (data_yaml.parent / base_path).resolve()
-
-    train_rel = cfg.get("train", "train/images")
-    train_dir = Path(train_rel) if Path(train_rel).is_absolute() else base_path / train_rel
-    if not train_dir.is_dir():
-        raise SystemExit(
-            f"Training images directory not found: {train_dir}\n"
-            "Please run `python scripts/prepare_data.py` first."
-        )
-
-
-def parse_args() -> argparse.Namespace:
-    default_device = "0" if torch.cuda.is_available() else "cpu"
-    parser = argparse.ArgumentParser(
-        description="Train YOLO on the Vietnam Traffic Sign Detection dataset."
-    )
-    parser.add_argument("--model", default="yolo11n.pt", help="Pretrained model or checkpoint path.")
-    parser.add_argument(
-        "--data",
-        type=Path,
-        default=ROOT / "configs" / "dataset.yaml",
-        help="Path to YOLO dataset YAML config.",
-    )
-    parser.add_argument("--epochs", type=int, default=50, help="Number of training epochs.")
-    parser.add_argument("--imgsz", type=int, default=640, help="Input image size.")
-    parser.add_argument("--batch", type=int, default=8, help="Batch size (8 fits 4GB VRAM well).")
-    parser.add_argument(
-        "--device",
-        default=default_device,
-        help="Training device ('0' for first GPU, 'cpu' for CPU).",
-    )
-    parser.add_argument(
-        "--workers",
-        type=int,
-        default=2,
-        help="DataLoader worker processes (keep low on Windows).",
-    )
-    parser.add_argument("--name", default="vn_traffic_sign", help="Run name under runs/detect.")
-    parser.add_argument(
-        "--resume",
-        action="store_true",
-        help="Resume training from the checkpoint passed to --model.",
-    )
-    return parser.parse_args()
+def prepare_balanced_yaml(data_yaml: Path) -> Path:
+    cfg = yaml.safe_load(data_yaml.read_text(encoding="utf-8"))
+    ds_root = Path(cfg["path"])
+    if not ds_root.is_absolute():
+        ds_root = (data_yaml.parent / ds_root).resolve()
+    bal_txt = build_balanced_train_list(ds_root)
+    cfg["train"] = bal_txt.resolve().as_posix()
+    bal_yaml = data_yaml.with_name(f"{data_yaml.stem}_balanced.yaml")
+    bal_yaml.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    print(f"[Balanced] RFS train list: {bal_txt} ({len(bal_txt.read_text(encoding='utf-8').splitlines())} mẫu)")
+    return bal_yaml
 
 
 def main() -> None:
-    args = parse_args()
-    data_yaml = args.data.resolve()
-    verify_dataset_ready(data_yaml)
+    p = argparse.ArgumentParser(description="Huấn luyện YOLO biển báo giao thông.")
+    p.add_argument("--model", default="yolo11n.pt", help="Model checkpoint (mặc định yolo11n.pt).")
+    p.add_argument("--epochs", type=int, default=50)
+    p.add_argument("--batch", type=int, default=8)
+    p.add_argument("--balanced", action="store_true", help="Bật RFS oversampling + copy_paste cho lớp hiếm.")
+    p.add_argument("--resume", action="store_true")
+    args = p.parse_args()
 
-    model = YOLO(args.model)
-    model.train(
+    if not DATA_YAML.is_file():
+        raise SystemExit(f"Không thấy {DATA_YAML}. Hãy chạy `python yolo/scripts/prepare_data.py` trước.")
+
+    data_yaml = prepare_balanced_yaml(DATA_YAML) if args.balanced else DATA_YAML
+    YOLO(args.model).train(
         data=str(data_yaml),
         epochs=args.epochs,
-        imgsz=args.imgsz,
+        imgsz=IMGSZ,
         batch=args.batch,
-        device=args.device,
-        workers=args.workers,
+        device="0" if torch.cuda.is_available() else "cpu",
+        workers=WORKERS,
         project=str(ROOT / "runs" / "detect"),
-        name=args.name,
+        name=RUN_NAME,
         resume=args.resume,
+        cos_lr=True,
+        close_mosaic=15,
+        patience=20,
+        hsv_h=0.01,
+        degrees=5.0,
+        scale=0.5,
+        fliplr=0.0,  # Không lật ngang vì biển rẽ trái/phải đổi nghĩa
+        copy_paste=0.1 if args.balanced else 0.0,
     )
 
 
