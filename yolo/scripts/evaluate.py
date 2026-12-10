@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import time
 from pathlib import Path
 
@@ -23,11 +24,17 @@ IMGSZ, CONF = 640, 0.05
 def load_gt(label_path: Path, img_w: int, img_h: int) -> tuple[torch.Tensor, torch.Tensor]:
     boxes, labels = [], []
     if label_path.is_file():
-        for line in label_path.read_text(encoding="utf-8").splitlines():
+        for line in label_path.read_text(encoding="utf-8", errors="ignore").splitlines():
             parts = line.split()
             if len(parts) != 5:
                 continue
-            cid, xc, yc, w, h = int(parts[0]), *map(float, parts[1:])
+            try:
+                cid = int(parts[0])
+                xc, yc, w, h = map(float, parts[1:])
+            except ValueError:
+                continue
+            if not all(math.isfinite(v) for v in (xc, yc, w, h)) or w <= 0 or h <= 0:
+                continue
             x1, y1 = max(0.0, (xc - w / 2) * img_w), max(0.0, (yc - h / 2) * img_h)
             x2, y2 = min(float(img_w), (xc + w / 2) * img_w), min(float(img_h), (yc + h / 2) * img_h)
             if x2 - x1 >= 1.0 and y2 - y1 >= 1.0:
@@ -42,17 +49,29 @@ def load_gt(label_path: Path, img_w: int, img_h: int) -> tuple[torch.Tensor, tor
 def main() -> None:
     p = argparse.ArgumentParser(description="Đánh giá YOLO (COCO mAP + phân tích biển báo nhỏ).")
     p.add_argument("--weights", type=Path, default=ROOT / "best.pt")
+    p.add_argument("--data", type=Path, default=DATA_YAML, help="Đường dẫn file dataset.yaml / data.yaml.")
+    p.add_argument("--imgsz", type=int, default=IMGSZ)
     p.add_argument("--split", choices=["val", "test"], default="test")
     p.add_argument("--tile", action="store_true", help="Bật tiling ảnh độ phân giải cao.")
     args = p.parse_args()
 
-    cfg = yaml.safe_load(DATA_YAML.read_text(encoding="utf-8"))
-    base = Path(cfg["path"])
+    if not args.weights.is_file():
+        raise SystemExit(f"Không tìm thấy weights: {args.weights}")
+    if not args.data.is_file():
+        raise SystemExit(f"Không tìm thấy config dataset: {args.data}")
+
+    cfg = yaml.safe_load(args.data.read_text(encoding="utf-8")) or {}
+    base = Path(cfg.get("path", args.data.parent))
     if not base.is_absolute():
-        base = (DATA_YAML.parent / base).resolve()
-    imgs_dir = base / cfg.get(args.split, f"{args.split}/images")
+        base = (args.data.parent / base).resolve()
+    split_rel = cfg.get(args.split, f"{args.split}/images")
+    imgs_dir = Path(split_rel) if Path(split_rel).is_absolute() else base / split_rel
+    if not imgs_dir.is_dir():
+        raise SystemExit(f"Không tìm thấy thư mục ảnh đánh giá: {imgs_dir}")
     lbls_dir = imgs_dir.parent / "labels"
     img_paths = sorted(x for x in imgs_dir.iterdir() if x.is_file() and x.suffix.lower() in IMG_EXTS)
+    if not img_paths:
+        raise SystemExit(f"Không có ảnh hợp lệ trong {imgs_dir}")
 
     device = "0" if torch.cuda.is_available() else "cpu"
     model = YOLO(str(args.weights))
@@ -75,7 +94,7 @@ def main() -> None:
         if device != "cpu":
             torch.cuda.synchronize()
         t0 = time.perf_counter()
-        boxes, scores, labels = predict_frame(model, img, IMGSZ, CONF, device=device, tile=args.tile)
+        boxes, scores, labels = predict_frame(model, img, args.imgsz, CONF, device=device, tile=args.tile)
         if device != "cpu":
             torch.cuda.synchronize()
         infer_sec += time.perf_counter() - t0

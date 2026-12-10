@@ -47,6 +47,9 @@ class TrafficSignCNNDataset(Dataset):
         split: str = "train",
         transform: transforms.Compose | None = None,
     ) -> None:
+        if split not in {"train", "val", "test"}:
+            raise ValueError(f"split phải thuộc ('train', 'val', 'test'), nhận được {split!r}")
+
         self.data_dir = Path(data_dir)
         self.split = split
         self.transform = transform
@@ -66,6 +69,9 @@ class TrafficSignCNNDataset(Dataset):
                     label = int(row["class_id"])
                     self.samples.append((img_path, label))
 
+        if not self.samples:
+            raise ValueError(f"Không có mẫu nào cho split={split!r} trong {metadata_path}")
+
     def __len__(self) -> int:
         return len(self.samples)
 
@@ -81,7 +87,15 @@ class TrafficSignCNNDataset(Dataset):
 def compute_class_weights(
     dataset: TrafficSignCNNDataset, num_classes: int = 82
 ) -> torch.Tensor:
+    if num_classes <= 0:
+        raise ValueError(f"num_classes phải > 0, nhận được {num_classes}")
     counts = Counter(label for _, label in dataset.samples)
+    out_of_range = [c for c in counts if not (0 <= c < num_classes)]
+    if out_of_range:
+        raise ValueError(
+            f"Phát hiện class_id ngoài [0, {num_classes - 1}]: {sorted(out_of_range)[:5]}. "
+            f"Hãy truyền đúng num_classes (ví dụ 82 cho bộ gốc, 181 cho bộ Zalo)."
+        )
     total = sum(counts.values())
     weights = torch.zeros(num_classes, dtype=torch.float32)
     for cls_id in range(num_classes):

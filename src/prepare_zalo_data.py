@@ -21,13 +21,18 @@ import argparse
 import ast
 import csv
 import json
+import math
 import re
 from collections import Counter
 from pathlib import Path
 
 from PIL import Image
 
-IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
+try:
+    from prepare_cnn_data import IMAGE_EXTS, find_image_for_label, yolo_to_pixel_box
+except ImportError:
+    from src.prepare_cnn_data import IMAGE_EXTS, find_image_for_label, yolo_to_pixel_box
+
 SPLIT_MAP = (("train", "train"), ("valid", "val"), ("test", "test"))
 
 
@@ -68,35 +73,6 @@ def polygon_to_bbox(coords: list[float]) -> tuple[float, float, float, float]:
     return xc, yc, w, h
 
 
-def yolo_to_pixel_box(
-    xc: float,
-    yc: float,
-    w: float,
-    h: float,
-    img_w: int,
-    img_h: int,
-    pad_ratio: float = 0.05,
-) -> tuple[int, int, int, int]:
-    """Chuyển tọa độ YOLO [0, 1] sang tọa độ pixel (x1, y1, x2, y2) có đệm viền."""
-    bw = w * img_w
-    bh = h * img_h
-    pad_w = bw * pad_ratio
-    pad_h = bh * pad_ratio
-    x1 = max(0, int(round(xc * img_w - bw / 2.0 - pad_w)))
-    y1 = max(0, int(round(yc * img_h - bh / 2.0 - pad_h)))
-    x2 = min(img_w, int(round(xc * img_w + bw / 2.0 + pad_w)))
-    y2 = min(img_h, int(round(yc * img_h + bh / 2.0 + pad_h)))
-    return x1, y1, x2, y2
-
-
-def find_image_for_label(images_dir: Path, stem: str) -> Path | None:
-    for ext in IMAGE_EXTS:
-        candidate = images_dir / f"{stem}{ext}"
-        if candidate.exists():
-            return candidate
-    return None
-
-
 def build_class_remap(names: list[str]) -> tuple[list[str], dict[int, int]]:
     """
     Gộp các tên lớp trùng sau khi chuẩn hóa khoảng trắng quanh dấu gạch nối
@@ -126,7 +102,6 @@ def clean_yolo_labels_and_crop(
 ) -> list[dict[str, object]]:
     """Chuẩn hóa toàn bộ file nhãn YOLO và cắt ảnh đầu vào cho CNN trong một lượt duyệt."""
     all_records: list[dict[str, object]] = []
-    need_remap = any(k != v for k, v in remap.items())
 
     for src_split, dst_split in SPLIT_MAP:
         images_dir = zalo_dir / src_split / "images"
@@ -157,15 +132,32 @@ def clean_yolo_labels_and_crop(
                     file_changed = True
                     continue
 
-                old_cid = int(parts[0])
+                try:
+                    old_cid = int(parts[0])
+                except ValueError:
+                    stats["invalid_lines"] += 1
+                    file_changed = True
+                    continue
+
                 cid = remap.get(old_cid, old_cid)
                 if cid != old_cid:
                     file_changed = True
 
-                if len(parts) == 5:
-                    xc, yc, w, h = map(float, parts[1:])
+                try:
+                    coords = [float(v) for v in parts[1:]]
+                except ValueError:
+                    stats["invalid_lines"] += 1
+                    file_changed = True
+                    continue
+
+                if not all(math.isfinite(v) for v in coords):
+                    stats["invalid_lines"] += 1
+                    file_changed = True
+                    continue
+
+                if len(coords) == 4:
+                    xc, yc, w, h = coords
                 else:
-                    coords = list(map(float, parts[1:]))
                     if len(coords) < 6 or len(coords) % 2 != 0:
                         stats["invalid_lines"] += 1
                         file_changed = True
@@ -174,7 +166,7 @@ def clean_yolo_labels_and_crop(
                     stats["polygons_converted"] += 1
                     file_changed = True
 
-                if not (0 <= cid < num_classes and w > 0 and h > 0):
+                if not (0 <= cid < num_classes and 0.0 <= xc <= 1.0 and 0.0 <= yc <= 1.0 and w > 0 and h > 0):
                     stats["invalid_lines"] += 1
                     file_changed = True
                     continue
@@ -182,14 +174,13 @@ def clean_yolo_labels_and_crop(
                 cleaned_lines.append(f"{cid} {xc:.6f} {yc:.6f} {w:.6f} {h:.6f}")
                 parsed_boxes.append((cid, xc, yc, w, h))
 
-            # Ghi lại file nhãn YOLO nếu có chuyển polygon hoặc remap class ID
-            if file_changed or need_remap:
+            # Chỉ ghi lại những file thực sự có chuyển polygon, remap class ID hoặc lọc dòng lỗi.
+            if file_changed:
                 label_path.write_text(
                     "\n".join(cleaned_lines) + ("\n" if cleaned_lines else ""),
                     encoding="utf-8",
                 )
-                if file_changed:
-                    stats["label_files_updated"] += 1
+                stats["label_files_updated"] += 1
 
             img_path = find_image_for_label(images_dir, label_path.stem)
             if img_path is None:
@@ -278,6 +269,8 @@ def main() -> None:
         help="Kích thước cạnh tối thiểu (pixel) giữ lại cho CNN (mặc định 10).",
     )
     args = parser.parse_args()
+    if args.pad_ratio < 0 or args.min_size <= 0:
+        raise SystemExit("--pad-ratio phải >= 0 và --min-size phải > 0.")
 
     yaml_path = args.zalo_dir / "data.yaml"
     old_names = parse_data_yaml_names(yaml_path)

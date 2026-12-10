@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 from collections import Counter
 from pathlib import Path
 
@@ -108,9 +109,21 @@ def process_split(
                     stats["boxes_skipped_invalid"] += 1
                     continue
 
-                cls_id = int(parts[0])
-                xc, yc, w, h = map(float, parts[1:])
-                if not (0 <= cls_id <= max_class_id and w > 0 and h > 0):
+                try:
+                    cls_id = int(parts[0])
+                    xc, yc, w, h = map(float, parts[1:])
+                except ValueError:
+                    stats["boxes_skipped_invalid"] += 1
+                    continue
+
+                if not (
+                    all(math.isfinite(v) for v in (xc, yc, w, h))
+                    and 0 <= cls_id <= max_class_id
+                    and 0.0 <= xc <= 1.0
+                    and 0.0 <= yc <= 1.0
+                    and w > 0
+                    and h > 0
+                ):
                     stats["boxes_skipped_invalid"] += 1
                     continue
 
@@ -187,6 +200,8 @@ def main() -> None:
         help="Kích thước cạnh tối thiểu (pixel) để giữ lại ảnh crop (mặc định 10).",
     )
     args = parser.parse_args()
+    if args.pad_ratio < 0 or args.min_size <= 0:
+        raise SystemExit("--pad-ratio phải >= 0 và --min-size phải > 0.")
 
     class_map = load_class_map(args.class_csv)
     max_class_id = max(class_map.keys()) if class_map else 81

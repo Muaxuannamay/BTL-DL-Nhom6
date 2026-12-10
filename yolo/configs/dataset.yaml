@@ -1,4 +1,4 @@
-path: C:/New folder/Code/Bienbao/BTL-DL-Nhom6/yolo/data/dataset
+path: ../data/dataset
 train: train/images
 val: val/images
 test: test/images

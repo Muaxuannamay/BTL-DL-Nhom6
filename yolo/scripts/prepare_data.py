@@ -26,16 +26,37 @@ def find_dataset_root(out_dir: Path) -> Path | None:
     return next((p for p in out_dir.iterdir() if p.is_dir() and (p / "train" / "images").is_dir()), None)
 
 
-def build_balanced_train_list(dataset_root: Path, threshold: float = 0.02, max_repeat: int = 5) -> Path:
+def safe_extract_zip(zf: zipfile.ZipFile, target_dir: Path) -> None:
+    """Giải nén an toàn, chặn lỗ hổng Zip Slip (đường dẫn thoát ra ngoài target_dir)."""
+    root = target_dir.resolve()
+    for member in zf.infolist():
+        dest = (root / member.filename).resolve()
+        if not dest.is_relative_to(root):
+            raise ValueError(f"Đường dẫn không hợp lệ trong file nén (Zip Slip): {member.filename}")
+    zf.extractall(root)
+
+
+def build_balanced_train_list(dataset_root: Path, threshold: float = 0.02, max_repeat: int = 5) -> tuple[Path, int]:
     """Tạo train_balanced.txt bằng Repeat Factor Sampling (RFS) để xử lý mất cân bằng lớp."""
     imgs_dir, lbls_dir = dataset_root / "train" / "images", dataset_root / "train" / "labels"
+    if not imgs_dir.is_dir():
+        raise FileNotFoundError(f"Không tìm thấy thư mục ảnh train: {imgs_dir}")
     img_paths = sorted(p for p in imgs_dir.iterdir() if p.is_file() and p.suffix.lower() in IMG_EXTS)
 
     img_classes: list[tuple[Path, set[int]]] = []
     cls_img_cnt: Counter[int] = Counter()
     for img_p in img_paths:
         lbl_p = lbls_dir / f"{img_p.stem}.txt"
-        classes = {int(l.split()[0]) for l in lbl_p.read_text(encoding="utf-8").splitlines() if l.strip()} if lbl_p.is_file() else set()
+        classes: set[int] = set()
+        if lbl_p.is_file():
+            for line in lbl_p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                parts = line.split()
+                if not parts:
+                    continue
+                try:
+                    classes.add(int(parts[0]))
+                except ValueError:
+                    continue
         img_classes.append((img_p, classes))
         cls_img_cnt.update(classes)
 
@@ -49,7 +70,7 @@ def build_balanced_train_list(dataset_root: Path, threshold: float = 0.02, max_r
 
     out_txt = dataset_root / "train_balanced.txt"
     out_txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return out_txt
+    return out_txt, len(lines)
 
 
 def main() -> None:
@@ -68,7 +89,7 @@ def main() -> None:
     if not args.skip_extract and ds_root is None:
         zip_path = Path(hf_hub_download(REPO_ID, "traffic-sign-detection-vietnam.zip", repo_type="dataset"))
         with zipfile.ZipFile(zip_path) as zf:
-            zf.extractall(DATA_DIR)
+            safe_extract_zip(zf, DATA_DIR)
         ds_root = find_dataset_root(DATA_DIR)
 
     if ds_root is None:
@@ -91,13 +112,14 @@ def main() -> None:
 
     print(f"Config: {CONFIG_PATH} | Classes: {len(names)}")
     for split in ("train", "val", "test"):
-        n_img = sum(1 for x in (ds_root / split / "images").iterdir() if x.suffix.lower() in IMG_EXTS)
-        n_lbl = sum(1 for x in (ds_root / split / "labels").glob("*.txt"))
+        img_dir, lbl_dir = ds_root / split / "images", ds_root / split / "labels"
+        n_img = sum(1 for x in img_dir.iterdir() if x.is_file() and x.suffix.lower() in IMG_EXTS) if img_dir.is_dir() else 0
+        n_lbl = sum(1 for _ in lbl_dir.glob("*.txt")) if lbl_dir.is_dir() else 0
         print(f"  {split:<5}: {n_img} images, {n_lbl} labels")
 
     if args.balanced:
-        txt = build_balanced_train_list(ds_root)
-        print(f"Balanced train list: {txt} ({len(txt.read_text(encoding='utf-8').splitlines())} entries)")
+        txt, n_entries = build_balanced_train_list(ds_root)
+        print(f"Balanced train list: {txt} ({n_entries} entries)")
 
 
 if __name__ == "__main__":

@@ -79,12 +79,16 @@ def evaluate_frcnn(model, loader: DataLoader, device: torch.device, score_thresh
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--data-dir", type=Path, default=None)
+    p.add_argument("--num-classes", type=int, default=82)
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--batch", type=int, default=4)
     p.add_argument("--lr", type=float, default=0.005)
     p.add_argument("--small-anchors", action="store_true")
     p.add_argument("--name", default="frcnn_baseline")
     args = p.parse_args()
+
+    if args.epochs <= 0 or args.batch <= 0 or args.lr <= 0 or args.num_classes <= 0:
+        raise SystemExit("--epochs, --batch, --lr và --num-classes đều phải > 0.")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_amp = device.type == "cuda"
@@ -94,62 +98,75 @@ def main():
     writer = SummaryWriter(str(run_dir / "tb"))
 
     train_loader = DataLoader(
-        TrafficSignDataset(data_dir, "train", augment=True),
+        TrafficSignDataset(data_dir, "train", augment=True, num_classes=args.num_classes),
         batch_size=args.batch, shuffle=True, num_workers=2, collate_fn=collate_fn, pin_memory=use_amp,
     )
     val_loader = DataLoader(
-        TrafficSignDataset(data_dir, "val", augment=False),
+        TrafficSignDataset(data_dir, "val", augment=False, num_classes=args.num_classes),
         batch_size=args.batch, shuffle=False, num_workers=2, collate_fn=collate_fn, pin_memory=use_amp,
     )
 
-    model = build_model(small_anchors=args.small_anchors).to(device)
+    model = build_model(num_classes=args.num_classes, small_anchors=args.small_anchors).to(device)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, weight_decay=5e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     scaler = torch.amp.GradScaler(device.type, enabled=use_amp)
 
     best_map = -1.0
-    for epoch in range(1, args.epochs + 1):
-        model.train()
-        total_loss = 0.0
-        for images, targets in tqdm(train_loader, desc=f"Epoch {epoch}/{args.epochs}", leave=False):
-            images = [img.to(device) for img in images]
-            targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
+    try:
+        for epoch in range(1, args.epochs + 1):
+            model.train()
+            total_loss = 0.0
+            valid_batches = 0
+            skipped_batches = 0
+            for images, targets in tqdm(train_loader, desc=f"Epoch {epoch}/{args.epochs}", leave=False):
+                images = [img.to(device) for img in images]
+                targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
 
-            optimizer.zero_grad(set_to_none=True)
-            with torch.amp.autocast(device.type, enabled=use_amp):
-                loss_dict = model(images, targets)
-                loss = sum(loss_dict.values())
+                optimizer.zero_grad(set_to_none=True)
+                with torch.amp.autocast(device.type, enabled=use_amp):
+                    loss_dict = model(images, targets)
+                    loss = sum(loss_dict.values())
 
-            if not torch.isfinite(loss):
-                continue
+                if not torch.isfinite(loss):
+                    skipped_batches += 1
+                    continue
 
-            scaler.scale(loss).backward()
-            scaler.step(optimizer)
-            scaler.update()
-            total_loss += float(loss.item())
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
+                total_loss += float(loss.item())
+                valid_batches += 1
 
-        scheduler.step()
-        avg_loss = total_loss / max(len(train_loader), 1)
-        val_m = evaluate_frcnn(model, val_loader, device)
+            if skipped_batches:
+                print(f"[WARN] Epoch {epoch:02d}: bỏ qua {skipped_batches} batch có loss NaN/Inf.")
 
-        writer.add_scalar("train/loss", avg_loss, epoch)
-        for k in ("mAP50", "mAP50_95", "mAP_small"):
-            writer.add_scalar(f"val/{k}", val_m[k], epoch)
+            scheduler.step()
+            avg_loss = (total_loss / valid_batches) if valid_batches else float("nan")
+            val_m = evaluate_frcnn(model, val_loader, device)
 
-        mark = ""
-        if val_m["mAP50_95"] > best_map:
-            best_map = val_m["mAP50_95"]
-            torch.save(
-                {"model": model.state_dict(), "small_anchors": args.small_anchors, "metrics": val_m},
-                run_dir / "best.pt",
+            writer.add_scalar("train/loss", avg_loss, epoch)
+            for k in ("mAP50", "mAP50_95", "mAP_small"):
+                writer.add_scalar(f"val/{k}", val_m[k], epoch)
+
+            mark = ""
+            if val_m["mAP50_95"] > best_map:
+                best_map = val_m["mAP50_95"]
+                torch.save(
+                    {
+                        "model": model.state_dict(),
+                        "num_classes": args.num_classes,
+                        "small_anchors": args.small_anchors,
+                        "metrics": val_m,
+                    },
+                    run_dir / "best.pt",
+                )
+                mark = " [BEST]"
+            print(
+                f"Epoch {epoch:02d} | loss={avg_loss:.4f} | mAP50={val_m['mAP50']:.4f} "
+                f"| mAP50-95={val_m['mAP50_95']:.4f} | mAP_small={val_m['mAP_small']:.4f}{mark}"
             )
-            mark = " [BEST]"
-        print(
-            f"Epoch {epoch:02d} | loss={avg_loss:.4f} | mAP50={val_m['mAP50']:.4f} "
-            f"| mAP50-95={val_m['mAP50_95']:.4f} | mAP_small={val_m['mAP_small']:.4f}{mark}"
-        )
-
-    writer.close()
+    finally:
+        writer.close()
 
 
 if __name__ == "__main__":

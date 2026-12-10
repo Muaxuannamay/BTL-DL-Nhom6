@@ -1,5 +1,5 @@
-path: C:/New folder/Code/Bienbao/BTL-DL-Nhom6/yolo/data/dataset
-train: C:/New folder/Code/Bienbao/BTL-DL-Nhom6/yolo/data/dataset/train_balanced.txt
+path: ../data/dataset
+train: train_balanced.txt
 val: val/images
 test: test/images
 nc: 82

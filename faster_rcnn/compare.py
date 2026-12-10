@@ -26,7 +26,7 @@ def evaluate_yolo(weights: Path, dataset: TrafficSignDataset, device: torch.devi
 
     for idx in tqdm(range(len(dataset)), desc="Eval YOLO", leave=False):
         img_path = dataset.image_paths[idx]
-        _, tgt = dataset[idx]
+        tgt = dataset.load_target(idx)
 
         if device.type == "cuda":
             torch.cuda.synchronize()
@@ -76,11 +76,19 @@ def main():
     args = p.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    ds = TrafficSignDataset(find_dataset_dir(args.data_dir), split=args.split, augment=False)
+    if not args.frcnn_weights.is_file():
+        raise SystemExit(f"Không tìm thấy checkpoint Faster R-CNN: {args.frcnn_weights}")
+    if args.yolo_weights is not None and not args.yolo_weights.is_file():
+        raise SystemExit(f"Không tìm thấy checkpoint YOLO: {args.yolo_weights}")
+
+    ckpt = torch.load(args.frcnn_weights, map_location=device, weights_only=True)
+    num_classes = int(ckpt.get("num_classes", 82))
+    ds = TrafficSignDataset(find_dataset_dir(args.data_dir), split=args.split, augment=False, num_classes=num_classes)
     loader = DataLoader(ds, batch_size=1, shuffle=False, num_workers=2, collate_fn=collate_fn)
 
-    ckpt = torch.load(args.frcnn_weights, map_location=device, weights_only=False)
-    fr_model = build_model(small_anchors=ckpt.get("small_anchors", False), pretrained=False).to(device)
+    fr_model = build_model(
+        num_classes=num_classes, small_anchors=ckpt.get("small_anchors", False), pretrained=False
+    ).to(device)
     fr_model.load_state_dict(ckpt["model"])
 
     results = {"Faster R-CNN": evaluate_frcnn(fr_model, loader, device)}

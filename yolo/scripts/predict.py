@@ -114,14 +114,25 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
 
     out_dir.mkdir(parents=True, exist_ok=True)
     w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    if w <= 0 or h <= 0:
+        cap.release()
+        raise SystemExit(f"Không đọc được kích thước khung hình hợp lệ ({w}x{h}) từ {source}")
+    raw_fps = cap.get(cv2.CAP_PROP_FPS)
+    src_fps = raw_fps if (raw_fps and 1.0 <= raw_fps <= 240.0) else 30.0
     out_path = out_dir / (f"{Path(str(source)).stem}_pred.mp4" if isinstance(source, str) else "webcam_pred.mp4")
     writer = cv2.VideoWriter(str(out_path), cv2.VideoWriter_fourcc(*"mp4v"), src_fps, (w, h))
+    if not writer.isOpened():
+        cap.release()
+        raise SystemExit(f"Không khởi tạo được VideoWriter tại {out_path}")
     font = ImageFont.truetype(str(FONT_PATH), max(16, int(h * 0.02))) if FONT_PATH.is_file() else ImageFont.load_default()
     votes: dict[int, deque[tuple[int, float]]] = defaultdict(lambda: deque(maxlen=VOTE_WINDOW))
+    last_seen: dict[int, int] = {}
+    detect_step = 0
     empty = (np.zeros((0, 4), np.float32), np.zeros((0,), np.float32), np.zeros((0,), np.int64), None)
 
     def detect(frame: np.ndarray):
+        nonlocal detect_step
+        detect_step += 1
         if args.tile:
             return dedup(*predict_frame(model, frame, IMGSZ, args.conf, IOU, device, tile=True))
         r = model.track(frame, imgsz=IMGSZ, conf=args.conf, iou=IOU, device=device, half=(device != "cpu"), persist=True, tracker="bytetrack.yaml", verbose=False)[0]
@@ -132,6 +143,7 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
         out_rows = []
         for box, sc, cid, tid in zip(rb, rs, rc, rid):
             if tid >= 0:
+                last_seen[tid] = detect_step
                 votes[tid].append((int(cid), float(sc)))
                 if len(votes[tid]) < MIN_HITS:
                     continue
@@ -140,23 +152,33 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
                     tot[c] += s
                 cid = max(tot, key=tot.get)
             out_rows.append((box, sc, cid, tid))
+        # Giải phóng track ID cũ tránh memory leak trên video/stream chạy dài.
+        if detect_step % (VOTE_WINDOW * 4) == 0:
+            stale = [t for t, seen in last_seen.items() if detect_step - seen > VOTE_WINDOW * 4]
+            for t in stale:
+                last_seen.pop(t, None)
+                votes.pop(t, None)
         if not out_rows:
             return empty
         b, s, c, i = zip(*out_rows)
         return dedup(np.array(b), np.array(s), np.array(c), np.array(i))
 
     lock, stop_evt = threading.Lock(), threading.Event()
-    state = {"frame": None, "dets": empty, "inf_fps": 0.0}
+    state = {"frame": None, "frame_seq": 0, "dets": empty, "inf_fps": 0.0}
 
     def worker():
-        last_id = None
+        last_seq = 0
         while not stop_evt.is_set():
             with lock:
-                frm = state["frame"]
-            if frm is None or id(frm) == last_id:
+                frm, seq = state["frame"], state["frame_seq"]
+            if frm is None or seq == last_seq:
                 time.sleep(0.002); continue
-            last_id, t0 = id(frm), time.perf_counter()
-            dets = detect(frm)
+            last_seq, t0 = seq, time.perf_counter()
+            try:
+                dets = detect(frm)
+            except Exception as exc:
+                print(f"[WARN] Lỗi suy luận frame #{seq}: {exc}")
+                continue
             fps = 1.0 / max(time.perf_counter() - t0, 1e-6)
             with lock:
                 state["dets"], state["inf_fps"] = dets, (fps if state["inf_fps"] == 0 else 0.85 * state["inf_fps"] + 0.15 * fps)
@@ -165,7 +187,8 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
     if th:
         th.start()
 
-    is_file = isinstance(source, str) and not source.startswith("rtsp://")
+    is_stream = isinstance(source, str) and source.startswith(("rtsp://", "rtmp://", "http://", "https://"))
+    is_file = isinstance(source, str) and not is_stream
     t_start, cur_idx, n_frames = time.perf_counter(), 0, 0
     try:
         while True:
@@ -181,6 +204,7 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
             if args.show:
                 with lock:
                     state["frame"] = frame
+                    state["frame_seq"] = n_frames
                     dets, inf_fps = state["dets"], state["inf_fps"]
                 hud = f"Video: {src_fps:.0f} FPS | Model: {inf_fps:.1f} FPS"
             else:
@@ -215,17 +239,26 @@ def main() -> None:
     p.add_argument("--show", action="store_true", help="Hiển thị cửa sổ kết quả.")
     args = p.parse_args()
 
+    if not (0.0 < args.conf < 1.0):
+        raise SystemExit(f"--conf phải nằm trong (0, 1), nhận được {args.conf}")
+    if not Path(args.weights).is_file():
+        raise SystemExit(f"Không tìm thấy weights: {args.weights}")
+
     device = "0" if torch.cuda.is_available() else "cpu"
     model = YOLO(args.weights)
     names = load_names(ROOT / "data" / "classid.csv", model.names)
     out_dir = ROOT / "runs" / "predict"
 
-    if args.source.isdigit() or Path(args.source).suffix.lower() in VIDEO_EXTS or args.source.startswith("rtsp://"):
+    if args.source.isdigit() or Path(args.source).suffix.lower() in VIDEO_EXTS or args.source.startswith(("rtsp://", "rtmp://", "http://", "https://")):
         run_video(model, int(args.source) if args.source.isdigit() else args.source, names, out_dir, device, args)
         return
 
     src = Path(args.source)
-    imgs = sorted(x for x in src.iterdir() if x.suffix.lower() in IMG_EXTS) if src.is_dir() else [src]
+    if not src.exists():
+        raise SystemExit(f"Không tìm thấy nguồn ảnh: {src}")
+    imgs = sorted(x for x in src.iterdir() if x.is_file() and x.suffix.lower() in IMG_EXTS) if src.is_dir() else [src]
+    if not imgs:
+        raise SystemExit(f"Không có file ảnh hợp lệ trong {src}")
     out_dir.mkdir(parents=True, exist_ok=True)
     font = ImageFont.truetype(str(FONT_PATH), 18) if FONT_PATH.is_file() else ImageFont.load_default()
     for img_p in imgs:
