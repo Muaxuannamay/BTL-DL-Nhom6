@@ -1,5 +1,5 @@
 % !TEX program = xelatex
-\documentclass[12pt,a4paper]{report}
+\documentclass[12pt,a4paper]{article}
 
 % --- Font & Vietnamese UTF-8 (XeLaTeX / Tectonic) ---
 \usepackage{fontspec}
@@ -7,333 +7,303 @@
 \setsansfont{Arial}
 \setmonofont{Consolas}[Scale=0.88]
 
-% --- Page layout & typography ---
-\usepackage[top=2.5cm,bottom=2.5cm,left=3.0cm,right=2.0cm]{geometry}
+% --- Page geometry & spacing ---
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
 \usepackage{setspace}
-\onehalfspacing
-\usepackage{parskip}
+\setstretch{1.22}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
 \usepackage{microtype}
 
-% --- Tables, figures, math, colors, links ---
+% --- Math, tables, graphics, listings, links ---
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{multirow}
 \usepackage{array}
 \usepackage{xcolor}
-\usepackage{colortbl}
 \usepackage{caption}
-\usepackage{subcaption}
 \usepackage{fancyhdr}
-\usepackage{titlesec}
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{xurl}
-\usepackage[hidelinks,unicode]{hyperref}
-\setlength{\emergencystretch}{2em}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  urlcolor=cyan!60!black,
+  citecolor=blue!70!black,
+  unicode
+]{hyperref}
 
-% --- Vietnamese localization for standard LaTeX titles ---
+% --- Vietnamese localization ---
 \renewcommand{\contentsname}{Mục lục}
-\renewcommand{\listfigurename}{Danh mục hình ảnh}
-\renewcommand{\listtablename}{Danh mục bảng biểu}
-\renewcommand{\chaptername}{Chương}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
-\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\refname}{Tài liệu Tham khảo}
+\renewcommand{\appendixname}{Phụ lục}
+\renewcommand{\lstlistingname}{Listing}
 
-% --- Theme colors ---
-\definecolor{Primary}{HTML}{0F172A}
-\definecolor{Accent}{HTML}{EA580C}
-\definecolor{Teal}{HTML}{0D9488}
-\definecolor{SoftBg}{HTML}{F8FAFC}
-\definecolor{BorderGray}{HTML}{CBD5E1}
-
-% --- Chapter & section styling ---
-\titleformat{\chapter}[display]
-  {\normalfont\bfseries\color{Primary}}
-  {\large\MakeUppercase{\chaptername\ \thechapter}}
-  {4pt}
-  {\LARGE}
-\titlespacing*{\chapter}{0pt}{-12pt}{18pt}
-
-\titleformat{\section}{\normalfont\Large\bfseries\color{Primary}}{\thesection}{0.7em}{}
-\titleformat{\subsection}{\normalfont\large\bfseries\color{Primary}}{\thesubsection}{0.6em}{}
-
-% --- Header & footer ---
+% --- Header matching reference template (left uppercase section, right page number, no footer) ---
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{gray}BTL Deep Learning — Nhóm 6}
-\fancyhead[R]{\small\color{gray}Phát hiện Biển báo Giao thông Việt Nam (YOLO11 vs Faster R-CNN)}
-\fancyfoot[C]{\small\thepage}
+\fancyhead[L]{\small\MakeUppercase{\leftmark}}
+\fancyhead[R]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\setlength{\headheight}{15pt}
 
-% --- Captions & listings ---
-\captionsetup{font=small,labelfont=bf,justification=centering}
+% --- Captions & code listings ---
+\captionsetup{font=small,labelfont=normalfont,justification=centering}
 \lstset{
   basicstyle=\ttfamily\footnotesize,
-  backgroundcolor=\color{SoftBg},
+  backgroundcolor=\color{gray!10},
   frame=single,
-  rulecolor=\color{BorderGray},
+  rulecolor=\color{black!65},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=8pt,
   breaklines=true,
-  columns=fullflexible
+  columns=fullflexible,
+  keepspaces=true,
+  aboveskip=8pt,
+  belowskip=8pt
 }
 
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
 
 \begin{document}
 
 % ============================================================
-% TRANG BÌA
+% TRANG BÌA (THEO ĐỊNH DẠNG MẪU BÁO CÁO KỸ THUẬT)
 % ============================================================
 \begin{titlepage}
+\thispagestyle{empty}
 \centering
-\vspace*{0.6cm}
-{\large\bfseries BÀI TẬP LỚN HỌC PHẦN DEEP LEARNING}\\[0.3cm]
-{\normalsize Năm học 2025 -- 2026}\\[1.6cm]
+\vspace*{2.2cm}
 
-\rule{\textwidth}{1.5pt}\\[0.6cm]
-{\LARGE\bfseries\color{Primary} PHÁT HIỆN VÀ NHẬN DIỆN BIỂN BÁO GIAO THÔNG VIỆT NAM BẰNG HỌC SÂU}\\[0.4cm]
-{\Large\bfseries\color{Accent} Phân tích Dữ liệu, Tối ưu Mô hình One-Stage (YOLO11) và So sánh Thực nghiệm với Two-Stage (Faster R-CNN)}\\[0.5cm]
-\rule{\textwidth}{1.5pt}\\[1.6cm]
+{\LARGE\bfseries BÁO CÁO KỸ THUẬT}\\[0.5cm]
+{\Large Phát hiện và Nhận diện Biển báo Giao thông Việt Nam}\\[0.2cm]
+{\Large So sánh Thực nghiệm YOLO11 và Faster R-CNN}\\[1.4cm]
 
-\noindent\begin{tabularx}{\textwidth}{@{}r Y@{}}
-\textbf{Nhóm thực hiện:} & Nhóm 6 \\[6pt]
-\textbf{Bộ dữ liệu chính:} & \texttt{Traffic-sign-detection-VietNam} (10.157 ảnh, 82 lớp) \\[6pt]
-\textbf{Bộ dữ liệu mở rộng:} & \texttt{ZALO CHALLENGE 2025 - UPDATED-2} (24.494 ảnh, 181 lớp) \\[6pt]
-\textbf{Mô hình trọng tâm:} & YOLO11n / YOLO11s (One-Stage) \& Faster R-CNN ResNet50-FPN-v2 (Two-Stage) \\[6pt]
-\textbf{Thước đo đánh giá:} & Chuẩn COCO (\texttt{torchmetrics}: mAP@0.5, mAP@0.5:0.95, mAP\textsubscript{S/M/L}, FPS) \\[6pt]
-\textbf{Kho mã nguồn:} & \texttt{BTL-DL-Nhom6} \\
-\end{tabularx}
+{\normalsize\bfseries Tên nhóm:} Nhóm 6\\[0.4cm]
+{\normalsize\bfseries Thành viên:}\\[0.25cm]
+\begin{tabular}{r l}
+1. & Nguyễn Tùng Dương - 24022306 \\[3pt]
+2. & Nguyễn Bá An - 24022246 \\[3pt]
+3. & Tống Đức Hồng Anh - 24022258 \\
+\end{tabular}\\[1.0cm]
+
+{\normalsize\bfseries Học phần:} Deep Learning\\[0.2cm]
+{\normalsize\bfseries Năm học:} 2025 -- 2026\\[0.2cm]
+{\normalsize\bfseries Commit Hash:} \texttt{09fbec6}
 
 \vfill
-{\normalsize Hà Nội, 2026}
 \end{titlepage}
 
 % ============================================================
-% TÓM TẮT & MỤC LỤC
+% MỤC LỤC
 % ============================================================
-\pagenumbering{roman}
-\chapter*{Tóm tắt}
-\addcontentsline{toc}{chapter}{Tóm tắt}
-
-Phát hiện biển báo giao thông là bài toán cốt lõi trong các hệ thống hỗ trợ lái xe nâng cao (ADAS) và xe tự hành, đặc biệt phức tạp tại bối cảnh đường phố Việt Nam do mật độ phương tiện cao, ánh sáng biến đổi mạnh, vật cản tán cây và tỷ lệ biển báo kích thước nhỏ ở khoảng cách xa rất lớn. Trong báo cáo này, Nhóm 6 trình bày toàn diện quy trình xây dựng, tối ưu và đánh giá hai họ mô hình phát hiện đối tượng tiêu biểu: \textbf{YOLO11} (kiến trúc \textit{One-Stage, Anchor-Free}) và \textbf{Faster R-CNN ResNet50-FPN-v2} (kiến trúc \textit{Two-Stage, Anchor-Based}) trên cùng bộ dữ liệu 82 lớp biển báo Việt Nam (\texttt{Traffic-sign-detection-VietNam}, 10.157 ảnh, 19.748 hộp bao).
-
-Từ phân tích khám phá dữ liệu (EDA), nhóm nhận diện ba thách thức lớn: (i) biển báo nhỏ ($<32\times32$ px) chiếm tỷ trọng lớn (39{,}8\% toàn bộ dữ liệu và 47{,}4\% trên tập test), (ii) mất cân bằng lớp nghiêm trọng 45{,}2$\times$ giữa lớp phổ biến nhất (1.446 mẫu) và hiếm nhất (32 mẫu), và (iii) rủi ro rò rỉ khung hình liền kề ($\approx 96\%$) cùng việc resize $640\times640$ không đồng nhất trong dữ liệu nguồn. Để khắc phục, nhóm áp dụng kỹ thuật lấy mẫu lặp theo hệ số \textbf{Repeat Factor Sampling (RFS)} (nâng tập huấn luyện từ 8.125 lên 12.370 mẫu không nhân bản ảnh), tắt lật ngang (\texttt{fliplr=0.0}) bảo toàn hướng biển báo, kết hợp \textbf{Tiling}, \textbf{Class-agnostic NMS} và \textbf{ByteTrack + Weighted Vote} khi suy luận video hành trình thực tế.
-
-Đánh giá công bằng trên cùng tập \texttt{test} (1.016 ảnh, 82 lớp) theo chuẩn COCO (\texttt{torchmetrics}, \texttt{conf >= 0.05}) trên GPU T4 cho thấy: \textbf{Faster R-CNN} (20 epoch) đạt $\text{mAP@0.5:0.95} = \mathbf{0{,}8358}$ (vượt $+0{,}64\%$ so với YOLO11s và $+2{,}87\%$ ở nhóm biển lớn $\text{mAP}_{\text{large}} = 0{,}9345$), hội tụ ổn định không overfit (chênh lệch val--test chỉ $0{,}0019$). Ngược lại, \textbf{YOLO11s + RFS} (80 epoch) đạt $\text{mAP@0.5} = \mathbf{0{,}9851}$, cải thiện $+11{,}17\%$ ở nhóm biển nhỏ so với YOLO11n gốc, đồng thời \textbf{nhanh gấp 3{,}63$\times$} (60{,}70 vs 16{,}72 FPS) và \textbf{nhẹ hơn 4{,}62$\times$} (9{,}46M vs 43{,}67M tham số). Kết quả tái kiểm chứng độc lập trên GPU laptop RTX 2050 4~GB khẳng định tính tái lập hoàn toàn của cả hai mô hình.
-
-\tableofcontents
-\listoffigures
-\listoftables
-
 \clearpage
-\pagenumbering{arabic}
+\setcounter{page}{2}
+\markboth{MỤC LỤC}{}
+\tableofcontents
+\clearpage
 
 % ============================================================
-% CHƯƠNG 1: GIỚI THIỆU
+% 1. THÔNG TIN CƠ BẢN
 % ============================================================
-\chapter{Giới thiệu bài toán và Tổng quan hệ thống}
+\section{Thông tin cơ bản}
 
-\section{Đặt vấn đề và thách thức thực tế tại Việt Nam}
-Hệ thống phát hiện và nhận diện biển báo giao thông (\textit{Traffic Sign Detection \& Recognition}) yêu cầu trả lời đồng thời hai câu hỏi trên mỗi khung hình đường phố: \textbf{biển báo nằm ở đâu} (định vị hộp bao -- \textit{bounding box}) và \textbf{đó là loại biển báo nào} (phân loại đa lớp). Tại Việt Nam, bài toán này đối mặt với nhiều yếu tố đặc thù:
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Số lượng lớp lớn và tương đồng thị giác cao:} Hệ thống biển báo Việt Nam bao gồm 82 lớp phổ biến (biển cấm, biển nguy hiểm, biển hiệu lệnh, biển chỉ dẫn, đèn tín hiệu) với nhiều cặp lớp chỉ khác nhau hướng mũi tên (rẽ trái/phải) hoặc con số tốc độ (40/50/60 km/h).
-    \item \textbf{Biển báo nhỏ ở khoảng cách xa:} Khi xe di chuyển trên quốc lộ hoặc đường đô thị, biển báo xuất hiện sớm ở xa với kích thước dưới $32\times32$ pixel, rất dễ bị mất chi tiết qua các tầng tích chập giảm mẫu.
-    \item \textbf{Mất cân bằng đuôi dài (\textit{Long-tail Imbalance}):} Một số biển xuất hiện dày đặc (cấm dừng/đỗ xe, giới hạn tốc độ) trong khi nhiều biển cảnh báo đặc thù chỉ có vài chục mẫu.
-    \item \textbf{Đánh đổi độ chính xác -- thời gian thực:} Triển khai trên camera hành trình (dashcam) hoặc thiết bị biên yêu cầu tốc độ suy luận cao (real-time $\ge 30$ FPS) và kích thước mô hình gọn nhẹ.
+\subsection{Thông tin dự án}
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt]
+    \item \textbf{Tên dự án:} Phát hiện và Nhận diện Biển báo Giao thông Việt Nam bằng Học sâu (YOLO11 vs Faster R-CNN)
+    \item \textbf{Tên nhóm:} Nhóm 6
+    \item \textbf{Học phần:} Deep Learning (2025 -- 2026)
+    \item \textbf{Bộ dữ liệu chính:} \texttt{Traffic-sign-detection-VietNam} (10.157 ảnh, 82 lớp biển báo Việt Nam)
+    \item \textbf{Bộ dữ liệu mở rộng:} \texttt{ZALO CHALLENGE 2025 - UPDATED-2} (24.494 ảnh, 181 lớp sau làm sạch)
+    \item \textbf{Phạm vi:} Phân tích dữ liệu, chuẩn hóa pipeline đa mô hình, huấn luyện/tối ưu YOLO11 \& Faster R-CNN, đánh giá chuẩn COCO và demo video hành trình thời gian thực
+    \item \textbf{Commit hash:} \texttt{09fbec6} - branch \texttt{main}
 \end{itemize}
 
-\section{Mục tiêu nghiên cứu và Kiến trúc kho mã nguồn}
-Dự án \texttt{BTL-DL-Nhom6} được thiết kế theo hướng mô-đun hóa, dùng chung một kho dữ liệu chuẩn YOLO cho cả hai mô hình phát hiện đối tượng và tách riêng nhánh chuẩn bị dữ liệu cho mô hình CNN phân loại cũng như bộ dữ liệu mở rộng Zalo Challenge 2025:
-
+\subsection{Thành viên nhóm}
 \begin{table}[H]
 \centering
-\caption{Cấu trúc các thành phần mã nguồn chính trong kho dự án \texttt{BTL-DL-Nhom6}}
-\label{tab:repo_structure}
-\begin{tabularx}{\textwidth}{l l Y}
+\begin{tabular}{c l c}
 \toprule
-\textbf{Thư mục} & \textbf{Tệp mã nguồn} & \textbf{Chức năng chính} \\
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} \\
 \midrule
-\multirow{4}{*}{\texttt{yolo/scripts/}}
-  & \texttt{prepare\_data.py} & Tải bộ 82 lớp từ Hugging Face, tạo \texttt{dataset.yaml} và danh sách cân bằng lớp \texttt{train\_balanced.txt} (RFS). \\
-  & \texttt{train.py} & Huấn luyện YOLO11n/YOLO11s (\texttt{cos\_lr}, \texttt{close\_mosaic=15}, \texttt{fliplr=0.0}, hỗ trợ \texttt{--balanced}). \\
-  & \texttt{evaluate.py} & Đánh giá chuẩn COCO (\texttt{torchmetrics}) kèm thống kê biển nhỏ/vừa/lớn và hỗ trợ \texttt{--tile}. \\
-  & \texttt{predict.py} & Demo suy luận ảnh/video/webcam real-time 1$\times$ với Tiling, Class-agnostic NMS (\texttt{dedup}), ByteTrack + Vote và nhãn tiếng Việt. \\
-\midrule
-\multirow{4}{*}{\texttt{faster\_rcnn/}}
-  & \texttt{dataset.py} & Đọc trực tiếp kho dữ liệu YOLO, chuyển tọa độ sang pixel \texttt{[x1, y1, x2, y2]} và dịch nhãn $+1$ (0 = background). \\
-  & \texttt{train.py} & Huấn luyện ResNet50-FPN-v2 với AMP FP16, TensorBoard, hỗ trợ \texttt{--small-anchors} và hàm \texttt{evaluate\_frcnn}. \\
-  & \texttt{compare.py} & Đánh giá đối chiếu công bằng Faster R-CNN vs YOLO trên cùng tập test và cùng thước đo COCO. \\
-  & \texttt{predict.py} & Demo Faster R-CNN trên ảnh/thư mục/video/webcam với AMP FP16 và nhãn tiếng Việt chống chồng lấn. \\
-\midrule
-\multirow{3}{*}{\texttt{src/}}
-  & \texttt{prepare\_cnn\_data.py} & Cắt ảnh biển báo (padding 5\%, tối thiểu 10 px) tạo bộ \texttt{data\_cnn/} (18.144 mẫu, 82 lớp) cho bài toán phân loại CNN. \\
-  & \texttt{prepare\_zalo\_data.py} & Chuẩn hóa bộ \texttt{ZALO CHALLENGE 2025} (đổi polygon $\to$ bbox, gộp lớp trùng \texttt{W- 207d}, xuất 181 lớp cho YOLO \& CNN). \\
-  & \texttt{cnn\_dataset.py} & \texttt{Dataset} và \texttt{DataLoader} PyTorch cho CNN hỗ trợ \texttt{class\_weights} và \texttt{WeightedRandomSampler}. \\
+1 & Nguyễn Tùng Dương & 24022306 \\
+2 & Nguyễn Bá An & 24022246 \\
+3 & Tống Đức Hồng Anh & 24022258 \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
+\caption{Danh sách thành viên nhóm}
+\label{tab:members}
 \end{table}
 
 % ============================================================
-% CHƯƠNG 2: PHÂN TÍCH VÀ CHUẨN BỊ DỮ LIỆU
+% 2. GIỚI THIỆU VÀ TỔNG QUAN DỮ LIỆU
 % ============================================================
-\chapter{Phân tích và Chuẩn bị Dữ liệu}
+\section{Giới thiệu và Tổng quan Dữ liệu}
 
-\section{Tổng quan bộ dữ liệu chính \texttt{Traffic-sign-detection-VietNam}}
-Bộ dữ liệu chính được sử dụng để huấn luyện và so sánh trực diện giữa YOLO11 và Faster R-CNN là \texttt{star092304/Traffic-sign-detection-VietNam} trên Hugging Face. Dữ liệu bao gồm \textbf{10.157 ảnh} độ phân giải chuẩn hóa $640\times640$ pixel với tổng cộng \textbf{19.748 hộp bao} thuộc \textbf{82 lớp} biển báo giao thông Việt Nam (trung bình 1{,}94 biển/ảnh). Toàn bộ 82/82 lớp đều có mặt trên cả ba tập \texttt{train}, \texttt{val}, \texttt{test}.
+\subsection{Bối cảnh và Mục tiêu}
+Phát hiện biển báo giao thông là bài toán then chốt trong các hệ thống hỗ trợ lái xe nâng cao (ADAS) và xe tự hành. Trong bối cảnh đường phố Việt Nam, bài toán đối mặt với mật độ phương tiện cao, ánh sáng thay đổi mạnh, tán cây che khuất, số lượng lớp lớn (82 lớp với nhiều cặp lớp chỉ khác nhau hướng mũi tên hoặc trị số tốc độ) và tỷ lệ biển báo kích thước nhỏ ở xa rất cao. Mục tiêu chính của dự án bao gồm:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item Phân tích khám phá dữ liệu (EDA), kiểm định chất lượng và nhận diện rõ các rủi ro tiềm ẩn trong tập dữ liệu nguồn.
+    \item Thiết kế pipeline chuẩn hóa dùng chung một kho dữ liệu chuẩn YOLO cho cả hai mô hình phát hiện đối tượng (YOLO11 và Faster R-CNN), đồng thời chuẩn bị nhánh dữ liệu mở rộng cho CNN phân loại và bộ Zalo Challenge 2025.
+    \item Tối ưu huấn luyện YOLO11 (One-Stage) bằng Repeat Factor Sampling (RFS), tắt lật ngang và tinh chỉnh hậu xử lý video hành trình (Tiling, Class-agnostic NMS, ByteTrack + Weighted Vote).
+    \item Huấn luyện mô hình Two-Stage Faster R-CNN (ResNet50-FPN-v2) và so sánh công bằng trực diện với YOLO11s trên cùng tập test 1.016 ảnh bằng cùng thước đo COCO (\texttt{torchmetrics}).
+    \item Xây dựng hệ thống demo trực tiếp (ảnh, video 4K/1080p, webcam) với nhãn tiếng Việt chống chồng lấn.
+\end{itemize}
 
+\subsection{Nguồn dữ liệu}
+
+\subsubsection{Bộ dữ liệu chính: \texttt{Traffic-sign-detection-VietNam}}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Nguồn:} Hugging Face Datasets (\texttt{star092304/Traffic-sign-detection-VietNam}), tải tự động qua \texttt{yolo/scripts/prepare\_data.py}.
+    \item \textbf{Quy mô:} 10.157 ảnh kích thước $640\times640$ px kèm 19.748 hộp bao thuộc 82 lớp biển báo Việt Nam (trung bình 1{,}94 biển/ảnh).
+    \item \textbf{Nguồn ảnh thực tế (3 nguồn tổng hợp):}
+    \begin{itemize}[leftmargin=1.4em]
+        \item Khung hình trích từ video hành trình góc nhìn lái xe (\textit{Dashcam POV}, ví dụ \texttt{0002.jpg}).
+        \item Ảnh chụp cầm tay tại bối cảnh đô thị và quốc lộ Việt Nam (\texttt{7332.jpg}, \texttt{9839.jpg}).
+        \item Ảnh cận cảnh từ web dùng để bù mẫu cho các lớp biển báo hiếm.
+    \end{itemize}
+    \item \textbf{Đặc điểm metadata:} 100\% ảnh đã bị xóa EXIF (0/678 mẫu kiểm tra) và đổi tên tuần tự \texttt{0001.jpg}--\texttt{10157.jpg}; bao phủ đa dạng điều kiện thực tế (mưa, nắng gắt, tán cây che khuất, đông xe máy).
+\end{itemize}
+
+\subsubsection{Bộ dữ liệu mở rộng: \texttt{ZALO CHALLENGE 2025 - UPDATED-2}}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Nguồn:} Roboflow Universe (\texttt{tin-vo/zalo-challenge-2025-updated-2-duarp}, định dạng YOLOv11), tách biệt hoàn toàn với bộ 82 lớp chính để tránh lẫn phân bố nhãn.
+    \item \textbf{Quy mô:} 24.494 ảnh gốc với 182 lớp ban đầu (còn 181 lớp chuẩn sau khi gộp lớp trùng tên do lỗi gõ \texttt{W- 207d} $\to$ \texttt{W-207d}) và 32.647 ảnh crop cho nhánh CNN phân loại.
+    \item \textbf{Mục đích sử dụng:} Chuẩn bị sẵn hạ tầng mở rộng qua \texttt{src/prepare\_zalo\_data.py} và \texttt{src/cnn\_dataset.py} phục vụ huấn luyện mở rộng và đánh giá liên miền.
+\end{itemize}
+
+\subsection{Đặc điểm chính của Dữ liệu}
+
+\subsubsection{Phân chia dữ liệu 80 / 10 / 10 và Độ phủ lớp}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Tập Train:} 8.125 ảnh (80{,}0\%), 15.727 bounding box, 36 ảnh nền trống, phủ đủ 82/82 lớp.
+    \item \textbf{Tập Val:} 1.016 ảnh (10{,}0\%), 2.054 bounding box, 2 ảnh nền trống, phủ đủ 82/82 lớp.
+    \item \textbf{Tập Test:} 1.016 ảnh (10{,}0\%), 1.967 bounding box, 2 ảnh nền trống, phủ đủ 82/82 lớp; giữ độc lập cho bước so sánh cuối cùng giữa YOLO11 và Faster R-CNN.
+    \item \textbf{Vai trò 40 ảnh nền trống:} Có tệp nhãn \texttt{.txt} rỗng, đóng vai trò \textit{negative samples} giúp mô hình học phân biệt biển báo thật với biển quảng cáo và vật thể nền.
+\end{itemize}
+
+\subsubsection{Thống kê mô tả ban đầu}
 \begin{table}[H]
 \centering
-\caption{Thống kê chi tiết phân chia 80/10/10 của bộ dữ liệu \texttt{Traffic-sign-detection-VietNam}}
-\label{tab:dataset_splits}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{l r r r r r c}
 \toprule
-\textbf{Tập dữ liệu} & \textbf{Số ảnh} & \textbf{Tỷ lệ} & \textbf{Ảnh nền trống} & \textbf{Tổng số box} & \textbf{TB biển/ảnh} & \textbf{Độ phủ lớp} \\
+\textbf{Tập dữ liệu} & \textbf{Số ảnh} & \textbf{Tỷ lệ (\%)} & \textbf{Ảnh nền trống} & \textbf{Tổng số box} & \textbf{TB biển/ảnh} & \textbf{Độ phủ lớp} \\
 \midrule
-\texttt{train} & 8.125 & 80{,}0\% & 36 & 15.727 & 1{,}94 & 82 / 82 \\
-\texttt{val}   & 1.016 & 10{,}0\% &  2 &  2.054 & 2{,}02 & 82 / 82 \\
-\texttt{test}  & 1.016 & 10{,}0\% &  2 &  1.967 & 1{,}94 & 82 / 82 \\
+\texttt{train} & 8.125 & 80{,}0 & 36 & 15.727 & 1{,}94 & 82 / 82 \\
+\texttt{val}   & 1.016 & 10{,}0 &  2 &  2.054 & 2{,}02 & 82 / 82 \\
+\texttt{test}  & 1.016 & 10{,}0 &  2 &  1.967 & 1{,}94 & 82 / 82 \\
 \midrule
-\textbf{Tổng cộng} & \textbf{10.157} & \textbf{100{,}0\%} & \textbf{40} & \textbf{19.748} & \textbf{1{,}94} & \textbf{82 / 82} \\
+\textbf{Tổng cộng} & \textbf{10.157} & \textbf{100{,}0} & \textbf{40} & \textbf{19.748} & \textbf{1{,}94} & \textbf{82 / 82} \\
 \bottomrule
 \end{tabular}%
 }
+\caption{Thống kê mô tả phân chia 80/10/10 của bộ dữ liệu \texttt{Traffic-sign-detection-VietNam}}
+\label{tab:dataset_stats}
 \end{table}
 
-\textbf{Nguồn thu thập và đặc điểm ảnh thực tế:} Kiểm tra cấu trúc tập ảnh cho thấy dữ liệu được tổng hợp từ \textbf{3 nguồn thực tế}: (1) khung hình trích từ video camera hành trình góc nhìn lái xe (\textit{Dashcam POV}, ví dụ \texttt{0002.jpg}), (2) ảnh chụp cầm tay trong bối cảnh đô thị và quốc lộ (\texttt{7332.jpg}, \texttt{9839.jpg}), và (3) ảnh cận cảnh từ web nhằm bổ sung cho các lớp hiếm. Toàn bộ ảnh đã bị xóa siêu dữ liệu EXIF (0/678 mẫu kiểm tra) và đổi tên tuần tự \texttt{0001.jpg}--\texttt{10157.jpg}. Điểm tích cực là dữ liệu bao phủ đa dạng điều kiện thực tế tại Việt Nam như trời mưa, nắng gắt, tán cây che khuất và mật độ xe máy cao. Ngoài ra, \textbf{40 ảnh nền trống} (36 train, 2 val, 2 test có tệp nhãn \texttt{.txt} rỗng) được giữ lại có chủ đích để làm \textit{negative samples}, giúp mô hình hạn chế báo giả trên biển quảng cáo hoặc vật thể nền tương tự biển báo.
+\textit{Chi tiết thống kê đầy đủ cả 82 lớp biển báo xem trong tệp \texttt{reports/compare\_table.xlsx} (sheet \texttt{Phan\_bo\_82\_Lop}).}
 
-\section{Phân tích khám phá dữ liệu (EDA)}
-Từ việc quét toàn bộ nhãn bounding box và ảnh cắt, nhóm rút ra các đặc trưng phân bố quan trọng minh họa tại Hình~\ref{fig:dataset_eda}:
+% ============================================================
+% 3. LÀM SẠCH, KIỂM TRA CHẤT LƯỢNG VÀ CHUẨN HÓA DỮ LIỆU
+% ============================================================
+\section{Làm sạch, Kiểm tra Chất lượng và Chuẩn hóa Dữ liệu}
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{figures/fig1_dataset_eda.png}
-\caption{Phân bố kích thước biển báo theo thang đo COCO trên 18.144 hộp bao ($\ge 10$ px) và hiện tượng mất cân bằng lớp 45{,}2$\times$ giữa nhóm lớp phổ biến nhất và hiếm nhất.}
-\label{fig:dataset_eda}
-\end{figure}
+\subsection{Quy tắc Kiểm tra Chất lượng (QA Rules) và Rủi ro Dữ liệu}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Biển báo nhỏ chiếm ưu thế lớn:} Theo thang đo COCO trên 18.144 hộp bao hợp lệ ($\ge 10$ px), nhóm biển nhỏ ($<32\times32$ px) chiếm \textbf{39{,}8\%}, nhóm trung bình ($32^2$--$96^2$ px) chiếm \textbf{40{,}1\%} và nhóm lớn ($\ge 96\times96$ px) chỉ chiếm \textbf{20{,}1\%}. Kích thước trung vị của biển báo chỉ đạt $38\times45$ px (trung bình $66\times80$ px) và vẫn còn 1.603 hộp bao siêu nhỏ ($<10$ px). Riêng trên tập \texttt{test}, tỷ lệ biển nhỏ lên tới \textbf{933 / 1.967 GT ($\approx 47{,}4\%$)}, đặt ra thách thức trực tiếp cho cả hai mô hình.
-    \item \textbf{Mất cân bằng lớp nghiêm trọng (45{,}2$\times$):} Lớp phổ biến nhất là \textit{[23] Cấm dừng, đỗ xe} với \textbf{1.446 mẫu}, trong khi lớp ít nhất là \textit{[77] Đường không bằng phẳng} chỉ có \textbf{32 mẫu} (trung vị 156 mẫu/lớp, có 16 lớp dưới 100 mẫu).
-    \item \textbf{Quy luật không gian:} \textbf{69{,}1\%} biển báo nằm ở nửa trên khung hình và \textbf{52{,}8\%} lệch về phía bên phải, phản ánh đúng quy luật giao thông đi bên phải và vị trí lắp đặt cột/giá long môn tại Việt Nam.
-\end{itemize}
-
-\section{Đánh giá rủi ro dữ liệu và Biện pháp xử lý}
-Kiểm định chất lượng sâu giúp phát hiện 3 hạn chế cốt lõi tồn tại trong dữ liệu nguồn:
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{Rò rỉ khung hình liền kề ($\approx 96\%$):} Do tác giả gốc chia 80/10/10 ngẫu nhiên theo từng ảnh thay vì gom nhóm theo đoạn video hành trình, có tới \textbf{96{,}4\%} ảnh \texttt{val} và \textbf{96{,}0\%} ảnh \texttt{test} nằm liền kề ($\pm 1$ frame) với ảnh trong \texttt{train}. \textit{Hệ quả:} điểm mAP trên tập test gốc có xu hướng cao hơn thực tế ngoài môi trường mở; do đó nhóm bổ sung kiểm thử trực tiếp trên các video hành trình 4K/1080p độc lập hoàn toàn bên ngoài tập dữ liệu.
-    \item \textbf{Resize $640\times640$ không đồng nhất:} \textbf{59{,}7\%} ảnh giữ tỷ lệ khung bằng viền đen (\textit{letterbox}), nhưng \textbf{40{,}3\%} bị kéo giãn (\textit{stretch}) làm biển báo hình tròn bị méo thành bầu dục đứng ($P_{10}$ tỷ lệ $w/h = 0{,}55$).
-    \item \textbf{Nhiễu nguồn web và thiếu EXIF:} Một số ít ảnh bổ sung lớp hiếm lấy từ web có lẫn biển tốc độ 50 dạng chữ nhật nước ngoài (ví dụ \texttt{3626.jpg}) và thiếu hoàn toàn thông tin camera/thời điểm chụp.
+\subsubsection{QA cho bộ dữ liệu chính 82 lớp (\texttt{Traffic-sign-detection-VietNam})}
+Pipeline kiểm tra chất lượng trong \texttt{yolo/scripts/prepare\_data.py}, \texttt{faster\_rcnn/dataset.py} và \texttt{src/prepare\_cnn\_data.py} áp dụng các quy tắc:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Kiểm tra định dạng nhãn YOLO:} Mỗi dòng phải đủ đúng 5 cột \texttt{cls xc yc w h}; loại bỏ dòng sai định dạng.
+    \item \textbf{Kiểm tra phạm vi hợp lệ:} $0 \le \texttt{cls\_id} < 82$, chiều rộng $w > 0$, chiều cao $h > 0$; tọa độ quy đổi sang pixel phải thỏa $x_2 - x_1 \ge 1{,}0$ px và $y_2 - y_1 \ge 1{,}0$ px để tránh lỗi loss \texttt{NaN} khi huấn luyện Faster R-CNN.
+    \item \textbf{Kiểm tra ảnh nền trống:} Giữ nguyên 40 ảnh không có biển báo (trả về tensor chuẩn \texttt{boxes:(0,4)}, \texttt{labels:(0,)}).
+    \item \textbf{Kiểm định 3 rủi ro cốt lõi trong dữ liệu nguồn:}
+    \begin{itemize}[leftmargin=1.4em]
+        \item \textbf{Rò rỉ khung hình liền kề ($\approx 96\%$):} Chia ngẫu nhiên theo từng ảnh thay vì theo đoạn video dẫn tới 96{,}4\% ảnh \texttt{val} và 96{,}0\% ảnh \texttt{test} nằm sát frame ($\pm 1$) với \texttt{train}.
+        \item \textbf{Resize $640\times640$ không đồng nhất:} 59{,}7\% ảnh dùng viền đen (\textit{letterbox}), nhưng 40{,}3\% bị kéo giãn (\textit{stretch}) làm biển tròn méo thành bầu dục đứng ($P_{10}\; w/h = 0{,}55$).
+        \item \textbf{Nhiễu nguồn web \& thiếu EXIF:} Lẫn một số biển tốc độ 50 dạng chữ nhật nước ngoài (\texttt{3626.jpg}) và không còn metadata thiết bị/thời gian chụp.
+    \end{itemize}
 \end{enumerate}
 
-\section{Pipeline chuẩn bị dữ liệu cho YOLO, Faster R-CNN và nhánh mở rộng}
-Mục tiêu phát hiện đối tượng quyết định định dạng đầu vào của từng kiến trúc:
-
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Pipeline cho YOLO (\texttt{yolo/scripts/prepare\_data.py}):} Đọc trực tiếp nhãn chuẩn 5 cột \texttt{cls xc yc w h} chuẩn hóa về $[0, 1]$ cùng \texttt{yolo/configs/dataset.yaml} (82 lớp), giữ nguyên 40 ảnh nền trống. Để giải quyết mất cân bằng 45{,}2$\times$, hàm \texttt{build\_balanced\_train\_list} áp dụng \textbf{Repeat Factor Sampling (RFS)} với ngưỡng $t = 0{,}02$, hệ số lặp tối đa $r_{\max} = 5$:
-    \begin{equation}
-        r_c = \max\!\left(1,\; \sqrt{\frac{t}{f_c}}\right), \qquad r_i = \min\!\left(r_{\max},\; \left\lceil \max_{c \in i} r_c \right\rceil\right)
-    \end{equation}
-    trong đó $f_c$ là tỷ lệ ảnh chứa lớp $c$. Kỹ thuật này nâng tập huấn luyện từ \textbf{8.125 lên 12.370 mục} trong \texttt{train\_balanced.txt} bằng cách lặp chỉ mục đường dẫn, \textbf{không nhân bản ảnh} trên ổ cứng.
-    \item \textbf{Pipeline cho Faster R-CNN (\texttt{faster\_rcnn/dataset.py}):} Tái sử dụng trực tiếp kho ảnh YOLO mà không sao chép dữ liệu. Tại bước nạp trực tuyến (\texttt{\_\_getitem\_\_}), tọa độ chuẩn hóa được quy đổi sang pixel thực $[x_1, y_1, x_2, y_2]$, lọc bỏ các hộp bao $< 1{,}0$ px tránh lỗi gradient \texttt{NaN}, dịch chỉ số lớp $+1$ ($0..81 \to 1..82$, lớp $0$ dành cho nền), trả về tensor rỗng chuẩn \texttt{boxes:(0,4)} và \texttt{labels:(0,)} với 40 ảnh nền trống, và gom batch không đồng kích thước qua \texttt{collate\_fn}. Cả hai mô hình đều \textbf{bắt buộc tắt lật ngang} để không làm đảo nghĩa các biển báo rẽ trái/phải.
-    \item \textbf{Mở rộng nhánh CNN phân loại và Bộ Zalo Challenge 2025 (\texttt{src/}):} Bên cạnh bài toán Object Detection, kho mã nguồn chuẩn bị sẵn bộ ảnh cắt cho bài toán phân loại CNN (\texttt{prepare\_cnn\_data.py} xuất 18.144 crop 82 lớp với đệm viền 5\%, nạp qua \texttt{cnn\_dataset.py} kèm \texttt{class\_weights} / \texttt{WeightedRandomSampler}) và kịch bản làm sạch tách biệt cho bộ \texttt{ZALO CHALLENGE 2025 - UPDATED-2} (\texttt{prepare\_zalo\_data.py}: chuyển nhãn polygon $>5$ cột về bbox 5 cột, gộp lớp trùng do lỗi chính tả \texttt{W- 207d} vào \texttt{W-207d} đưa từ 182 về 181 lớp chuẩn, đồng thời sinh 32.647 crop cho CNN).
-\end{itemize}
-
-% ============================================================
-% CHƯƠNG 3: PHƯƠNG PHÁP VÀ KIẾN TRÚC MÔ HÌNH
-% ============================================================
-\chapter{Phương pháp và Kiến trúc Mô hình}
-
-\section{Mô hình One-Stage: YOLO11 (YOLO11n \& YOLO11s)}
-\subsection{Kiến trúc và tối ưu huấn luyện}
-YOLO11 là kiến trúc phát hiện đối tượng một giai đoạn (\textit{One-Stage}) và không dùng khung neo (\textit{Anchor-Free}), bao gồm 3 khối liên kết chặt chẽ: \textbf{Backbone} trích xuất đặc trưng đa tầng (C3k2 / SPPF / C2PSA), \textbf{Neck} tổng hợp đặc trưng đa tỷ lệ (PAN-FPN) và \textbf{Head} dự đoán trực tiếp tâm và khoảng cách 4 cạnh trong một lượt truyền thẳng. Phiên bản \textbf{YOLO11s} chỉ có \textbf{9{,}46M tham số} (21{,}6 GFLOPs sau khi \texttt{fuse}).
-
-Các kỹ thuật tối ưu huấn luyện cài đặt trong \texttt{yolo/scripts/train.py}:
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Tăng cường dữ liệu phù hợp bài toán biển báo:} Bắt buộc \texttt{fliplr=0.0} (tắt lật ngang), áp dụng \texttt{hsv\_h=0.01}, xoay nhẹ \texttt{degrees=5.0}, co giãn \texttt{scale=0.5}, bật \texttt{copy\_paste=0.1} khi dùng chế độ \texttt{--balanced} để tăng mật độ biển hiếm trong bối cảnh mới.
-    \item \textbf{Chiến lược hội tụ:} Sử dụng lịch trình học Cosine (\texttt{cos\_lr=True}), tắt Mosaic ở 15 epoch cuối (\texttt{close\_mosaic=15}) giúp mô hình tinh chỉnh chính xác tọa độ trên phân bố ảnh thật, và dừng sớm \texttt{patience=20}.
-\end{itemize}
-
-\subsection{Kỹ thuật suy luận thời gian thực trên video Dashcam}
-Để triển khai hiệu quả trên video hành trình độ phân giải cao (1080p/4K), tệp \texttt{yolo/scripts/predict.py} tích hợp ba kỹ thuật hậu xử lý chuyên biệt:
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{Tiling độ phân giải cao (\texttt{--tile}):} Cắt khung hình 1920$\times$1080 thành 8 ô $640\times640$ (4 cột $\times$ 2 hàng, chồng lấn 20\% tương đương 128 px) cộng thêm 1 khung toàn ảnh, gom thành \textbf{1 batch suy luận đồng thời trên GPU}, sau đó ánh xạ ngược tọa độ và lọc trùng bằng \texttt{batched\_nms}. Kỹ thuật này giúp bảo toàn chi tiết của biển báo nhỏ trên giá long môn ở xa.
-    \item \textbf{Class-agnostic NMS (\texttt{dedup}, IoU = 0{,}5):} NMS mặc định của YOLO chỉ lọc trùng trong cùng một lớp, dẫn tới tình trạng một biển báo bị gán đồng thời hai lớp gần giống nhau. Hàm \texttt{dedup} sắp xếp giảm dần theo độ tin cậy và loại mọi hộp đè nhau có $\text{IoU} > 0{,}5$ không phân biệt lớp. Trên dữ liệu thực tế \texttt{dashcam3.mp4} (frame 8000): cặp \textit{60 km/h (87\%)} vs \textit{40 km/h (27\%)} có $\text{IoU} = 1{,}00 \to$ loại; cặp \textit{Cấm tải \& buýt (84\%)} vs \textit{Cấm tải (76\%)} có $\text{IoU} = 0{,}92 \to$ loại; trong khi các biển đứng cạnh nhau có $\text{IoU} = 0{,}00 \to$ giữ nguyên.
-    \item \textbf{ByteTrack + Weighted Vote (cửa sổ 15 frame, \texttt{MIN\_HITS=2}):} Gán \texttt{track\_id} xuyên suốt khung hình và cộng dồn tổng trọng số confidence theo từng lớp trong 15 frame gần nhất để chống nhấp nháy nhãn và lọc nhiễu đơn khung hình. Minh họa thực tế trên \texttt{dashcam2.mp4} (Track \#21) được tổng hợp tại Bảng~\ref{tab:bytetrack_vote}.
+\subsubsection{QA cho bộ dữ liệu mở rộng Zalo Challenge 2025}
+Kịch bản \texttt{src/prepare\_zalo\_data.py} (thiết kế \textit{idempotent} -- chạy lại nhiều lần vẫn an toàn) áp dụng các quy tắc:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Chuyển đổi nhãn Polygon $\to$ Bounding Box:} Toàn bộ dòng có $>5$ cột (đa giác chẵn tọa độ $\ge 6$ giá trị) được tính bao đóng $[x_{\min}, y_{\min}, x_{\max}, y_{\max}]$ chuẩn hóa về $[0, 1]$ rồi xuất lại chuẩn 5 cột.
+    \item \textbf{Hợp nhất lớp trùng tên:} Chuẩn hóa khoảng trắng quanh dấu gạch nối (\texttt{W- 207d} $\to$ \texttt{W-207d}) và đánh lại chỉ số liên tục $0..180$ (181 lớp).
+    \item \textbf{Chuẩn hóa đường dẫn \texttt{data.yaml}:} Đồng bộ cấu trúc \texttt{train/images}, \texttt{valid/images}, \texttt{test/images} và đổi \texttt{valid} $\to$ \texttt{val} khi xuất dữ liệu CNN.
 \end{enumerate}
 
+\subsection{Tác động của QA và Xử lý mất cân bằng lớp (RFS)}
+Do mức độ mất cân bằng lớp lên tới \textbf{45{,}2$\times$} (lớp \textit{[23] Cấm dừng, đỗ xe} có 1.446 mẫu trong khi \textit{[77] Đường không bằng phẳng} chỉ có 32 mẫu, trung vị 156 mẫu/lớp, 16 lớp $< 100$ mẫu), nhóm áp dụng \textbf{Repeat Factor Sampling (RFS)} trong \texttt{yolo/scripts/prepare\_data.py}:
+\begin{equation}
+    r_c = \max\!\left(1,\; \sqrt{\frac{t}{f_c}}\right), \qquad r_i = \min\!\left(r_{\max},\; \left\lceil \max_{c \in i} r_c \right\rceil\right)
+\end{equation}
+với ngưỡng $t = 0{,}02$, lặp tối đa $r_{\max} = 5$, $f_c$ là tỷ lệ ảnh xuất hiện lớp $c$.
+
 \begin{table}[H]
 \centering
-\caption{Minh họa cơ chế ByteTrack + Weighted Vote chống nhiễu 1 frame trên \texttt{dashcam2.mp4} (Track \#21)}
-\label{tab:bytetrack_vote}
-\begin{tabularx}{\textwidth}{l l Y Y}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r l}
 \toprule
-\textbf{Khung hình} & \textbf{Trạng thái} & \textbf{Dự đoán YOLO thô} & \textbf{Sau ByteTrack + Vote (15 frame)} \\
+\textbf{Hạng mục kiểm định / xử lý} & \textbf{Phạm vi áp dụng} & \textbf{Số lượng / Quy mô} & \textbf{Cách xử lý} \\
 \midrule
-Frame 357 ($t-2$) & Ổn định & Cấm rẽ trái (77\%) & \texttt{\#21} Cấm rẽ trái (tích lũy 9{,}04đ) \\
-Frame 359 ($t$)   & \textbf{Nhiễu 1 frame} & Cấm ô tô (32\%) -- \textit{chớp sai!} & \textbf{Giữ Cấm rẽ trái} (8{,}70đ $>$ 0{,}32đ) \\
-Frame 361 ($t+2$) & Ổn định & Cấm rẽ trái (74\%) & \texttt{\#21} Cấm rẽ trái (tích lũy 9{,}23đ) \\
+Ảnh nền trống (negative samples) & Bộ 82 lớp (3 tập) & 40 ảnh (36/2/2) & Giữ nguyên làm mẫu âm \\
+Box siêu nhỏ ($< 10$ px) & Nhánh CNN (\texttt{prepare\_cnn\_data}) & 1.603 box & Loại khi cắt crop CNN \\
+Box suy biến ($< 1{,}0$ px) & Faster R-CNN (\texttt{dataset.py}) & Lọc trực tuyến & Bỏ qua tránh loss NaN \\
+Mất cân bằng lớp 45{,}2$\times$ & Train YOLO (\texttt{--balanced}) & 8.125 $\to$ 12.370 mẫu & Lặp chỉ mục RFS (không copy ảnh) \\
+Lớp trùng tên \texttt{W- 207d} & Bộ Zalo 2025 & 182 $\to$ 181 lớp & Remap ID \& ghi sạch \texttt{data.yaml} \\
 \bottomrule
-\end{tabularx}
+\end{tabular}%
+}
+\caption{Tổng hợp tác động của các quy tắc QA và cân bằng lớp (RFS)}
+\label{tab:qa_impact}
 \end{table}
 
-\section{Mô hình Two-Stage: Faster R-CNN (ResNet50-FPN-v2)}
-Faster R-CNN là kiến trúc hai giai đoạn (\textit{Two-Stage}) dựa trên khung neo (\textit{Anchor-Based}), sử dụng \textit{Transfer Learning} từ trọng số \texttt{fasterrcnn\_resnet50\_fpn\_v2} tiền huấn luyện trên COCO với \textbf{43{,}67M tham số}:
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Giai đoạn 1 (RPN trên 5 tầng FPN):} Mạng đề xuất vùng (\textit{Region Proposal Network}) quét trên 5 mức bản đồ đặc trưng FPN để tìm các vùng ứng viên có khả năng chứa vật thể. Đầu ra hỗ trợ tùy chọn \texttt{--small-anchors} với bộ neo thu nhỏ $(16, 32, 64, 128, 256)$ px nhằm tăng độ nhạy với biển báo nhỏ ở xa.
-    \item \textbf{Giai đoạn 2 (RoIAlign + FastRCNNPredictor):} Trích xuất đặc trưng chính xác không mất lệch lượng tử hóa qua \texttt{RoIAlign}, sau đó tinh chỉnh hộp bao và phân loại \textbf{83 lớp} (82 lớp biển báo + 1 lớp nền 0).
-    \item \textbf{Cấu hình huấn luyện (\texttt{faster\_rcnn/train.py}):} Bộ tối ưu SGD ($\text{lr} = 0{,}005$, $\text{momentum} = 0{,}9$, $\text{weight\_decay} = 5\times10^{-4}$), lịch trình học \texttt{CosineAnnealingLR} trong \textbf{20 epoch}, \texttt{batch\_size=4}, huấn luyện chính xác hỗn hợp \textbf{AMP FP16} (\texttt{GradScaler}) kèm kiểm tra \texttt{torch.isfinite(loss)}, lưu checkpoint tốt nhất theo $\text{val mAP@0.5:0.95}$ và ghi log TensorBoard.
+\subsection{Chuẩn hóa Pipeline theo từng Kiến trúc Mô hình}
+
+\subsubsection{Pipeline cho YOLO11 (One-Stage, Anchor-Free)}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item Đọc trực tiếp tệp nhãn 5 cột chuẩn hóa $[0, 1]$ (\texttt{cls xc yc w h}, nhãn $0..81$) cùng \texttt{yolo/configs/dataset.yaml}.
+    \item Giữ nguyên ảnh toàn cảnh $640\times640$; bật Mosaic (hỗ trợ nhóm biển nhỏ), HSV jitter (\texttt{hsv\_h=0.01}), xoay nhẹ (\texttt{degrees=5.0}), co giãn (\texttt{scale=0.5}), \texttt{copy\_paste=0.1} khi dùng RFS.
+    \item \textbf{Bắt buộc tắt lật ngang (\texttt{fliplr=0.0})} để không đảo ngược ngữ nghĩa các biển rẽ trái/rẽ phải.
 \end{itemize}
 
-\begin{table}[H]
-\centering
-\caption{Đối chiếu kiến trúc và yêu cầu dữ liệu giữa YOLO11s và Faster R-CNN}
-\label{tab:arch_compare}
-\begin{tabularx}{\textwidth}{l Y Y}
-\toprule
-\textbf{Tiêu chí} & \textbf{YOLO11s (One-Stage)} & \textbf{Faster R-CNN (Two-Stage)} \\
-\midrule
-Cơ chế phát hiện & 1 lượt truyền thẳng, Anchor-Free & 2 giai đoạn (RPN + RoIAlign), Anchor-Based \\
-Backbone / Neck & C3k2 + SPPF + C2PSA / PAN-FPN & ResNet50-FPN-v2 (5 tầng FPN) \\
-Định dạng nhãn & Chuẩn hóa $[0, 1]$: \texttt{cls xc yc w h} (lớp $0..81$) & Pixel thực \texttt{[x1, y1, x2, y2]}, dịch nhãn $+1$ ($1..82$, $0$=nền) \\
-Số tham số & \textbf{9{,}46M} (gọn nhẹ) & 43{,}67M (gấp 4{,}62$\times$) \\
-Augmentation & Mosaic, HSV, Scale, Rotate $\pm5^\circ$, Copy-Paste, \texttt{fliplr=0} & ColorJitter, tắt lật ngang (\texttt{fliplr=0}) \\
-Xử lý biển nhỏ & RFS + Tiling suy luận (chồng lấn 20\%) & FPN đa tầng + tùy chọn \texttt{--small-anchors} \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-% ============================================================
-% CHƯƠNG 4: KẾT QUẢ THỰC NGHIỆM VÀ SO SÁNH
-% ============================================================
-\chapter{Kết quả Thực nghiệm và So sánh Trực diện}
-
-\section{Thước đo đánh giá chuẩn COCO}
-Để đảm bảo tính khách quan tuyệt đối giữa hai khung làm việc khác nhau (Ultralytics và Torchvision), cả hai mô hình đều được đánh giá trên \textbf{cùng tập \texttt{test} gồm 1.016 ảnh} bằng \textbf{cùng một thư viện chấm điểm chuẩn COCO} (\texttt{torchmetrics.detection.mean\_ap.MeanAveragePrecision}, ngưỡng \texttt{conf >= 0.05}) thông qua \texttt{faster\_rcnn/compare.py} và \texttt{yolo/scripts/evaluate.py}:
-\begin{itemize}[leftmargin=1.5em]
-    \item $\text{IoU}(B_p, B_{gt}) = \frac{|B_p \cap B_{gt}|}{|B_p \cup B_{gt}|}$: đo độ khít giữa hộp dự đoán và nhãn thật.
-    \item \textbf{mAP@0.5:} độ chính xác trung bình tại ngưỡng $\text{IoU} = 0{,}50$ (phản ánh khả năng phát hiện đúng biển báo).
-    \item \textbf{mAP@0.5:0.95:} trung bình mAP trên 10 ngưỡng $\text{IoU} \in \{0{,}50, 0{,}55, \dots, 0{,}95\}$ (phản ánh độ chặt của định vị hộp bao).
-    \item \textbf{Phân nhóm kích thước COCO:} $\text{mAP}_{\text{small}}$ (diện tích $< 32^2$ px, 933 GT), $\text{mAP}_{\text{medium}}$ ($32^2$--$96^2$ px, 716 GT), $\text{mAP}_{\text{large}}$ ($\ge 96^2$ px, 318 GT).
-    \item \textbf{FPS:} tốc độ suy luận trung bình đo với đồng bộ \texttt{torch.cuda.synchronize()}.
+\subsubsection{Pipeline cho Faster R-CNN (Two-Stage, Anchor-Based)}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item Chuyển đổi trực tuyến trong \texttt{faster\_rcnn/dataset.py} từ cùng kho dữ liệu YOLO (không nhân bản ảnh trên ổ cứng).
+    \item Quy đổi $(x_c, y_c, w, h) \to [x_1, y_1, x_2, y_2]$ theo tọa độ pixel thực; dịch nhãn lớp $+1$ ($0..81 \to 1..82$) do lớp $0$ mặc định là \textit{background} trong Torchvision.
+    \item Chỉ dùng \texttt{ColorJitter(0.25, 0.25, 0.2, 0.02)} khi \texttt{augment=True}, tắt hoàn toàn lật ngang; gom danh sách ảnh/nhãn qua \texttt{collate\_fn}; trừ $-1$ khi quy về nhãn $0..81$ lúc đánh giá so sánh với YOLO.
 \end{itemize}
 
-\section{Thực nghiệm Ablation trên họ mô hình YOLO11}
-Để lượng hóa đóng góp của kỹ thuật cân bằng lớp \textbf{RFS} và việc nâng cấp dung lượng mạng từ \texttt{YOLO11n} sang \texttt{YOLO11s}, nhóm tiến hành đánh giá 3 cấu hình trên tập Test (1.016 ảnh, GPU RTX 3050):
+\subsubsection{Pipeline cho nhánh CNN phân loại (\texttt{src/})}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item Cắt từng biển báo có đệm viền 5\% (\texttt{pad\_ratio=0.05}), loại bỏ crop $< 10$ px, lưu vào cấu trúc thư mục theo lớp kèm \texttt{metadata.csv} và \texttt{classes.json} (18.144 mẫu cho bộ 82 lớp; 32.647 mẫu cho bộ Zalo 181 lớp).
+    \item Nạp qua \texttt{src/cnn\_dataset.py} với chuẩn hóa ImageNet, tự động tính \texttt{class\_weights} và hỗ trợ \texttt{WeightedRandomSampler}.
+\end{itemize}
 
+% ============================================================
+% 4. KIẾN TRÚC MÔ HÌNH, HUẤN LUYỆN VÀ TỔNG HỢP CHỈ SỐ
+% ============================================================
+\section{Kiến trúc Mô hình, Huấn luyện và Tổng hợp Chỉ số}
+
+\subsection{Bảng Tổng hợp Chỉ số Chính}
+
+\subsubsection{Kết quả Ablation họ mô hình YOLO11 (1.016 ảnh Test, RTX 3050)}
 \begin{table}[H]
 \centering
-\caption{Kết quả thực nghiệm Ablation các cấu hình YOLO11 trên tập Test (1.016 ảnh, RTX 3050)}
-\label{tab:yolo_ablation}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{l l r r r r}
 \toprule
-\textbf{Cấu hình mô hình} & \textbf{Tập huấn luyện} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} & \textbf{mAP\textsubscript{small}} & \textbf{Tốc độ (FPS)} \\
+\textbf{Cấu hình YOLO11} & \textbf{Tập huấn luyện} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} & \textbf{mAP\textsubscript{small}} & \textbf{Tốc độ (FPS)} \\
 \midrule
 YOLO11n gốc (Baseline) & 8.125 ảnh & 0{,}9484 & 0{,}8023 & 0{,}6440 & 44{,}82 \\
 YOLO11n + RFS (Finetune 15 ep) & 12.370 mẫu (RFS) & 0{,}9648 & 0{,}8172 & 0{,}6773 & 44{,}12 \\
@@ -341,61 +311,17 @@ YOLO11n + RFS (Finetune 15 ep) & 12.370 mẫu (RFS) & 0{,}9648 & 0{,}8172 & 0{,}
 \bottomrule
 \end{tabular}%
 }
+\caption{Tổng hợp kết quả Ablation 3 cấu hình YOLO11 trên tập Test (1.016 ảnh, GPU RTX 3050)}
+\label{tab:yolo_ablation}
 \end{table}
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.92\textwidth]{figures/fig2_yolo_ablation.png}
-\caption{Biểu đồ so sánh Ablation 3 cấu hình YOLO11 trên tập Test: việc kết hợp RFS và nâng cấp lên YOLO11s tăng $+3{,}51\%$ mAP@0.5 và $+11{,}17\%$ mAP\textsubscript{small} trong khi vẫn duy trì 45{,}48 FPS.}
-\label{fig:yolo_ablation}
-\end{figure}
-
-Kết quả cho thấy chỉ riêng việc finetune 15 epoch với RFS trên YOLO11n đã nâng mAP@0.5 thêm $+1{,}64\%$ và $\text{mAP}_{\text{small}}$ thêm $+3{,}33\%$. Khi kết hợp RFS với YOLO11s, $\text{mAP}_{\text{small}}$ tăng vọt \textbf{+11{,}17 điểm phần trăm} ($0{,}6440 \to 0{,}7557$) mà tốc độ thực tế vẫn giữ ở mức thời gian thực \textbf{45{,}48 FPS}.
-
-\section{Quá trình huấn luyện và hội tụ của Faster R-CNN}
-Dữ liệu ghi nhận trực tiếp từ TensorBoard (\texttt{faster\_rcnn/runs/frcnn\_baseline/tb}) trong 20 epoch cho thấy Faster R-CNN hội tụ rất ổn định và nhanh chóng nhờ trọng số khởi tạo từ COCO (Hình~\ref{fig:frcnn_training} và Bảng~\ref{tab:frcnn_epochs}):
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{figures/fig3_frcnn_training.png}
-\caption{Đường cong huấn luyện 20 epoch thật từ TensorBoard của Faster R-CNN (ResNet50-FPN-v2): Train Loss giảm mượt từ 0{,}3246 xuống 0{,}0187 và Validation mAP@0.5:0.95 đạt đỉnh 0{,}8377 tại Epoch 16.}
-\label{fig:frcnn_training}
-\end{figure}
-
+\subsubsection{So sánh trực diện Faster R-CNN vs YOLO11s trên tập Test (1.016 ảnh, 82 lớp)}
 \begin{table}[H]
 \centering
-\caption{Các mốc hội tụ chính của Faster R-CNN qua 20 epoch (trích xuất từ log TensorBoard)}
-\label{tab:frcnn_epochs}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{c r r r r l}
-\toprule
-\textbf{Epoch} & \textbf{Train Loss} & \textbf{Val mAP@0.5} & \textbf{Val mAP@0.5:0.95} & \textbf{Val mAP\textsubscript{small}} & \textbf{Ghi chú} \\
-\midrule
-1  & 0{,}3246 & 0{,}7012 & 0{,}4582 & 0{,}3775 & Khởi tạo Transfer Learning \\
-5  & 0{,}0738 & 0{,}9754 & 0{,}7410 & 0{,}6722 & Tăng tốc nhanh ở 5 epoch đầu \\
-10 & 0{,}0467 & 0{,}9815 & 0{,}7975 & 0{,}7308 & Vượt mốc 0{,}98 mAP@0.5 \\
-13 & 0{,}0343 & \textbf{0{,}9848} & 0{,}8136 & 0{,}7416 & Đỉnh Val mAP@0.5 \\
-\rowcolor{SoftBg}
-\textbf{16} & \textbf{0{,}0241} & \textbf{0{,}9841} & \textbf{0{,}8377} & \textbf{0{,}7639} & \textbf{Đỉnh Val mAP@0.5:0.95 (Checkpoint \texttt{best.pt})} \\
-20 & 0{,}0187 & 0{,}9832 & 0{,}8364 & 0{,}7613 & Hội tụ ổn định theo Cosine LR \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-Đáng chú ý, độ chênh lệch giữa $\text{val mAP@0.5:0.95}$ tại đỉnh Epoch 16 ($0{,}8377$) và kết quả trên tập \texttt{test} độc lập ($0{,}8358$) chỉ là \textbf{0{,}0019}, khẳng định mô hình không có hiện tượng \textit{overfitting} trên phân bố bộ dữ liệu.
-
-\section{So sánh trực diện Faster R-CNN và YOLO11s trên tập Test}
-Bảng~\ref{tab:direct_compare} tổng hợp kết quả so sánh trực diện giữa hai mô hình tốt nhất trên cùng 1.016 ảnh tập \texttt{test}, bao gồm cả mốc chuẩn trên \textbf{GPU T4} (trong \texttt{README.md} và slide báo cáo) lẫn kết quả \textbf{tái kiểm chứng độc lập trên GPU laptop RTX 2050 4~GB} thực thi trực tiếp từ mã nguồn của nhóm (tệp chi tiết đính kèm tại \texttt{reports/bang\_so\_lieu\_so\_sanh.xlsx} và \texttt{.csv}):
-
-\begin{table}[H]
-\centering
-\caption{Bảng so sánh trực diện Faster R-CNN vs YOLO11s trên 1.016 ảnh tập Test (82 lớp, chuẩn COCO)}
-\label{tab:direct_compare}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{l l r r r r r r r}
 \toprule
-\textbf{Mô hình} & \textbf{Phần cứng / Script} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} & \textbf{mAP\textsubscript{S}} & \textbf{mAP\textsubscript{M}} & \textbf{mAP\textsubscript{L}} & \textbf{FPS} & \textbf{Params} \\
+\textbf{Mô hình} & \textbf{Môi trường / Script} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} & \textbf{mAP\textsubscript{S}} & \textbf{mAP\textsubscript{M}} & \textbf{mAP\textsubscript{L}} & \textbf{FPS} & \textbf{Params} \\
 \midrule
 Faster R-CNN (20 ep) & GPU T4 (\texttt{compare.py}) & 0{,}9835 & \textbf{0{,}8358} & 0{,}7601 & \textbf{0{,}8650} & \textbf{0{,}9345} & 16{,}72 & 43{,}67M \\
 YOLO11s (RFS, 80 ep) & GPU T4 (\texttt{compare.py}) & \textbf{0{,}9851} & 0{,}8294 & \textbf{0{,}7605} & 0{,}8531 & 0{,}9058 & \textbf{60{,}70} & \textbf{9{,}46M} \\
@@ -406,111 +332,407 @@ YOLO11s (RFS, FP16)  & RTX 2050 (\texttt{evaluate.py}) & \textbf{0{,}9845} & 0{,
 \bottomrule
 \end{tabular}%
 }
+\caption{Bảng so sánh công bằng Faster R-CNN vs YOLO11s trên cùng 1.016 ảnh Test (chuẩn COCO, \texttt{conf >= 0.05})}
+\label{tab:main_compare}
 \end{table}
+
+\subsection{Kiến trúc và Tối ưu Huấn luyện YOLO11 (One-Stage)}
+YOLO11 là kiến trúc một giai đoạn, không dùng khung neo (\textit{Anchor-Free}), dự đoán trực tiếp tâm và 4 cạnh trong một lượt truyền thẳng thông qua cấu trúc \textbf{Backbone} (C3k2, SPPF, C2PSA) $\to$ \textbf{Neck} (PAN-FPN) $\to$ \textbf{Head}. Phiên bản YOLO11s chỉ sử dụng \textbf{9{,}46M tham số} (21{,}6 GFLOPs sau \texttt{fuse}).
+
+Cấu hình huấn luyện tối ưu trong \texttt{yolo/scripts/train.py}:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Cân bằng dữ liệu:} Dùng \texttt{--balanced} kích hoạt RFS (12.370 mẫu) kết hợp \texttt{copy\_paste=0.1}.
+    \item \textbf{Chiến lược hội tụ:} Lịch trình học Cosine (\texttt{cos\_lr=True}), tắt Mosaic ở 15 epoch cuối (\texttt{close\_mosaic=15}) giúp tinh chỉnh tọa độ sắc nét, dừng sớm \texttt{patience=20}.
+    \item \textbf{Augmentation bảo toàn hướng:} \texttt{fliplr=0.0}, \texttt{hsv\_h=0.01}, \texttt{degrees=5.0}, \texttt{scale=0.5}.
+\end{itemize}
+
+\subsection{Kiến trúc và Quá trình Hội tụ Faster R-CNN (Two-Stage)}
+Faster R-CNN sử dụng \textit{Transfer Learning} từ \texttt{fasterrcnn\_resnet50\_fpn\_v2} (COCO) với \textbf{43{,}67M tham số}: RPN đề xuất vùng ứng viên trên 5 tầng FPN, sau đó \texttt{RoIAlign} và \texttt{FastRCNNPredictor} phân loại 83 lớp (82 biển + 1 nền). Quá trình huấn luyện sử dụng SGD ($\text{lr}=0{,}005$, $\text{momentum}=0{,}9$, $\text{weight\_decay}=5\times10^{-4}$), \texttt{CosineAnnealingLR} trong 20 epoch, \texttt{batch=4} và AMP FP16 (\texttt{GradScaler}):
+
+\begin{lstlisting}[language=Python,caption={Khởi tạo kiến trúc Faster R-CNN 83 lớp trong faster\_rcnn/train.py}]
+def build_model(num_classes: int = 82, small_anchors: bool = False, pretrained: bool = True):
+    model = torchvision.models.detection.fasterrcnn_resnet50_fpn_v2(
+        weights="DEFAULT" if pretrained else None
+    )
+    if small_anchors:
+        sizes = ((16,), (32,), (64,), (128,), (256,))
+        model.rpn.anchor_generator = AnchorGenerator(sizes=sizes, aspect_ratios=((0.5, 1.0, 2.0),) * 5)
+    in_features = model.roi_heads.box_predictor.cls_score.in_features
+    model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes + 1)
+    return model
+\end{lstlisting}
+
+Bảng~\ref{tab:frcnn_log} trích xuất trực tiếp các mốc hội tụ tiêu biểu từ log TensorBoard (\path{faster_rcnn/runs/frcnn_baseline/tb}):
+
+\begin{table}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c r r r r l}
+\toprule
+\textbf{Epoch} & \textbf{Train Loss} & \textbf{Val mAP@0.5} & \textbf{Val mAP@0.5:0.95} & \textbf{Val mAP\textsubscript{small}} & \textbf{Ghi chú} \\
+\midrule
+1  & 0{,}3246 & 0{,}7012 & 0{,}4582 & 0{,}3775 & Khởi tạo từ trọng số COCO \\
+5  & 0{,}0738 & 0{,}9754 & 0{,}7410 & 0{,}6722 & Hội tụ nhanh sau 5 epoch \\
+10 & 0{,}0467 & 0{,}9815 & 0{,}7975 & 0{,}7308 & Vượt mốc 0{,}98 mAP@0.5 \\
+13 & 0{,}0343 & \textbf{0{,}9848} & 0{,}8136 & 0{,}7416 & Đỉnh Val mAP@0.5 \\
+\textbf{16} & \textbf{0{,}0241} & \textbf{0{,}9841} & \textbf{0{,}8377} & \textbf{0{,}7639} & \textbf{Đỉnh Val mAP@0.5:0.95 (lưu \texttt{best.pt})} \\
+20 & 0{,}0187 & 0{,}9832 & 0{,}8364 & 0{,}7613 & Ổn định theo Cosine LR \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Diễn biến hội tụ 20 epoch của Faster R-CNN từ log TensorBoard (đủ 20 dòng trong \texttt{compare\_table.xlsx})}
+\label{tab:frcnn_log}
+\end{table}
+
+\textbf{Nhận xét:} Train Loss giảm đều từ $0{,}3246 \to 0{,}0187$; chênh lệch giữa đỉnh validation ($0{,}8377$) và tập test ($0{,}8358$) chỉ là \textbf{0{,}0019}, cho thấy mô hình không bị overfit.
+
+\subsection{Định nghĩa Chỉ số Đánh giá (Chuẩn COCO)}
+Bảng~\ref{tab:metric_defs} liệt kê các chỉ số được tính thống nhất bằng \path{torchmetrics.detection.mean_ap.MeanAveragePrecision} trong \path{faster_rcnn/compare.py} và \path{yolo/scripts/evaluate.py}:
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l Y c c}
+\toprule
+\textbf{Chỉ số} & \textbf{Mô tả \& Ý nghĩa} & \textbf{Đơn vị} & \textbf{Mục tiêu} \\
+\midrule
+IoU & Độ chồng lấn hộp dự đoán và nhãn thật: $\frac{|B_p \cap B_{gt}|}{|B_p \cup B_{gt}|}$ & $[0, 1]$ & Càng cao càng khít \\
+mAP@0.5 & Độ chính xác trung bình tại ngưỡng $\text{IoU} = 0{,}50$ & $[0, 1]$ & Càng cao càng tốt \\
+mAP@0.5:0.95 & Trung bình mAP trên 10 ngưỡng $\text{IoU} \in \{0{,}50, 0{,}55, \dots, 0{,}95\}$ & $[0, 1]$ & Đo độ khít hộp bao \\
+mAP\textsubscript{small} & mAP trên biển báo nhỏ có diện tích $< 32^2$ px (933 GT trên test) & $[0, 1]$ & Điểm nghẽn chính \\
+mAP\textsubscript{medium} & mAP trên biển báo vừa có diện tích $32^2$--$96^2$ px (716 GT) & $[0, 1]$ & Càng cao càng tốt \\
+mAP\textsubscript{large} & mAP trên biển báo lớn có diện tích $\ge 96^2$ px (318 GT) & $[0, 1]$ & Càng cao càng tốt \\
+FPS & Số khung hình suy luận mỗi giây (đồng bộ \texttt{cuda.synchronize}) & khung/s & $\ge 30$ (real-time) \\
+Params & Tổng số tham số huấn luyện của mô hình & Triệu (M) & Càng nhẹ càng tốt \\
+\bottomrule
+\end{tabularx}
+\caption{Định nghĩa các chỉ số đánh giá chuẩn COCO và chỉ số hiệu năng hệ thống}
+\label{tab:metric_defs}
+\end{table}
+
+% ============================================================
+% 5. TRỰC QUAN HÓA VÀ PHÂN TÍCH CHI TIẾT
+% ============================================================
+\section{Trực quan hóa và Phân tích Chi tiết}
+
+\subsection{Phân tích Khám phá Dữ liệu (EDA)}
+
+\subsubsection{Hình 1: Phân bố kích thước COCO và Mất cân bằng lớp}
+\textbf{Câu hỏi:} Phân bố kích thước biển báo và mức độ mất cân bằng giữa 82 lớp trong bộ dữ liệu ảnh hưởng như thế nào tới bài toán phát hiện?
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_dataset_eda.png}
+\caption{Phân bố kích thước biển báo theo thang COCO (18.144 box $\ge 10$ px) và mức độ mất cân bằng lớp 45{,}2$\times$ giữa Top 7 lớp phổ biến nhất và Top 6 lớp hiếm nhất}
+\label{fig:eda}
+\end{figure}
+
+\textbf{Phân tích định lượng:}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Biển báo nhỏ chiếm tỷ trọng lớn:} Trên 18.144 hộp bao $\ge 10$ px, nhóm nhỏ ($<32^2$ px) chiếm \textbf{39{,}8\%} (7.213 box), trung bình chiếm \textbf{40{,}1\%} (7.282 box) và lớn chỉ \textbf{20{,}1\%} (3.649 box). Kích thước trung vị chỉ là $38\times45$ px (trung bình $66\times80$ px), và riêng tập test có tới 933/1.967 GT ($\approx 47{,}4\%$) là biển nhỏ.
+    \item \textbf{Mất cân bằng đuôi dài 45{,}2$\times$:} Lớp nhiều nhất (\textit{[23] Cấm dừng, đỗ xe}: 1.446 box) gấp 45{,}2 lần lớp ít nhất (\textit{[77] Đường không bằng phẳng}: 32 box); có 16 lớp dưới 100 mẫu.
+    \item \textbf{Phân bố không gian:} 69{,}1\% biển báo nằm ở nửa trên khung hình và 52{,}8\% lệch phải, đúng quy luật đi bên phải tại Việt Nam.
+\end{itemize}
+
+\textbf{Kết luận:} Nếu huấn luyện thuần không cân bằng lớp và không có chiến lược cho đối tượng nhỏ, mô hình sẽ nhanh chóng đạt điểm cao trên các lớp phổ biến/lớn nhưng bỏ sót nặng các biển hiếm và biển ở xa.
+
+\subsection{Hiệu quả Cân bằng lớp (RFS) và Hội tụ Huấn luyện}
+
+\subsubsection{Hình 2: So sánh Ablation các cấu hình YOLO11}
+\textbf{Câu hỏi:} Repeat Factor Sampling (RFS) và việc nâng cấp dung lượng mạng từ YOLO11n lên YOLO11s cải thiện chất lượng phát hiện (đặc biệt trên biển nhỏ) như thế nào?
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig2_yolo_ablation.png}
+\caption{So sánh Ablation 3 cấu hình YOLO11 trên tập Test (1.016 ảnh, RTX 3050)}
+\label{fig:ablation}
+\end{figure}
+
+\textbf{Phân tích định lượng:}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item Chỉ bổ sung 15 epoch finetune với RFS trên YOLO11n đã tăng mAP@0.5 thêm $+1{,}64\%$ ($0{,}9484 \to 0{,}9648$) và mAP\textsubscript{small} thêm $+3{,}33\%$ ($0{,}6440 \to 0{,}6773$).
+    \item Khi kết hợp RFS với YOLO11s, mAP@0.5 tăng $+3{,}51\%$ lên \textbf{0{,}9835} và mAP\textsubscript{small} nhảy vọt \textbf{+11{,}17\%} lên \textbf{0{,}7557}, đồng thời vẫn giữ tốc độ thời gian thực \textbf{45{,}48 FPS}.
+\end{itemize}
+
+\textbf{Kết luận:} RFS kết hợp tăng chiều rộng đặc trưng ở YOLO11s giải quyết hiệu quả bài toán đuôi dài và nâng mạnh khả năng bắt biển nhỏ mà không làm giảm tốc độ suy luận thực tế.
+
+\subsubsection{Hình 3: Đường cong huấn luyện 20 epoch của Faster R-CNN}
+\textbf{Câu hỏi:} Mô hình Two-Stage Faster R-CNN hội tụ như thế nào trong 20 epoch và có xảy ra hiện tượng overfitting không?
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_frcnn_training.png}
+\caption{Diễn biến Train Loss và Validation mAP qua 20 epoch từ log TensorBoard thật của Faster R-CNN}
+\label{fig:frcnn_curve}
+\end{figure}
+
+\textbf{Phân tích chi tiết:}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item Train Loss giảm mạnh ngay trong 4 epoch đầu ($0{,}3246 \to 0{,}0841$) và hạ mượt xuống $0{,}0187$ ở epoch 20 dưới tác động của \texttt{CosineAnnealingLR}.
+    \item Cả 3 đường cong validation tăng đồng bộ: \texttt{val mAP@0.5} vượt 0{,}975 từ epoch 5, \texttt{val mAP@0.5:0.95} đạt đỉnh \textbf{0{,}8377} và \texttt{val mAP\_small} đạt đỉnh \textbf{0{,}7639} cùng tại \textbf{Epoch 16}.
+\end{itemize}
+
+\textbf{Kết luận:} Nhờ khởi tạo Transfer Learning từ COCO, Faster R-CNN đạt hội tụ sâu chỉ sau 16--20 epoch với chênh lệch val--test cực nhỏ ($0{,}0019$).
+
+\subsection{Đối chiếu Trực diện và Minh họa Thực tế}
+
+\subsubsection{Hình 4: So sánh trực diện Faster R-CNN vs YOLO11s}
+\textbf{Câu hỏi:} Khi đánh giá công bằng trên cùng tập 1.016 ảnh test và cùng thước đo COCO, sự đánh đổi giữa Two-Stage và One-Stage thể hiện rõ nhất ở những chỉ số nào?
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig4_model_comparison.png}
-\caption{Đối chiếu trực diện độ chính xác theo các nhóm kích thước COCO và sự đánh đổi giữa Tốc độ (FPS) với Số tham số giữa Faster R-CNN và YOLO11s.}
-\label{fig:model_comparison}
+\caption{Đối chiếu độ chính xác COCO theo nhóm kích thước và sự đánh đổi FPS -- Số tham số giữa Faster R-CNN và YOLO11s}
+\label{fig:compare}
 \end{figure}
 
-\textbf{Phân tích đánh đổi (\textit{Trade-off Analysis}):}
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Độ chính xác định vị:} Nhờ bước tinh chỉnh hộp bao hai giai đoạn (\texttt{RoIAlign}), Faster R-CNN vượt trội ở ngưỡng IoU chặt: $\text{mAP@0.5:0.95}$ cao hơn $+0{,}64\%$, biển trung bình cao hơn $+1{,}19\%$ và đặc biệt biển lớn vượt $+2{,}87\%$ ($0{,}9345$ vs $0{,}9058$).
-    \item \textbf{Tốc độ và tài nguyên:} YOLO11s nhỉnh nhẹ ở $\text{mAP@0.5}$ ($+0{,}16\%$), đồng thời \textbf{nhanh gấp 3{,}63$\times$} trên T4 (60{,}70 vs 16{,}72 FPS), \textbf{nhanh gấp 3{,}65$\times$--4{,}86$\times$} trên laptop RTX 2050 và \textbf{nhẹ hơn 4{,}62$\times$} về số tham số.
-    \item \textbf{Điểm nghẽn chung ở biển báo nhỏ:} Cả Faster R-CNN ($\text{mAP}_{\text{small}} = 0{,}7601$) và YOLO11s ($0{,}7605$) đều sụt giảm \textbf{15--17 điểm phần trăm} so với nhóm biển lớn ($0{,}906$--$0{,}935$). Nguyên nhân là các đối tượng $<32\times32$ px chỉ chiếm vài ô lưới ở tầng đặc trưng độ phân giải cao nhất (P3) nên sai lệch chỉ 2--3 pixel cũng làm tụt mạnh IoU.
+\textbf{Phân tích đánh đổi:}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Độ chặt định vị:} Faster R-CNN dẫn trước ở mAP@0.5:0.95 ($+0{,}64\%$), biển vừa ($+1{,}19\%$) và đặc biệt biển lớn ($+2{,}87\%$: $0{,}9345$ vs $0{,}9058$) nhờ bước tinh chỉnh hộp bao hai giai đoạn.
+    \item \textbf{Tốc độ \& tài nguyên:} YOLO11s nhỉnh hơn ở mAP@0.5 ($+0{,}16\%$), \textbf{nhanh gấp 3{,}63$\times$} trên T4 (60{,}70 vs 16{,}72 FPS), \textbf{nhanh gấp 3{,}65$\times$--4{,}86$\times$} trên RTX 2050 và \textbf{nhẹ hơn 4{,}62$\times$} (9{,}46M vs 43{,}67M).
+    \item \textbf{Điểm nghẽn chung:} Cả hai mô hình đều dừng quanh $\text{mAP}_{\text{small}} \approx 0{,}760$, thấp hơn 15--17 điểm \% so với nhóm biển lớn.
 \end{itemize}
 
-\section{Minh họa định tính thực tế giữa hai mô hình}
-Hình~\ref{fig:qualitative_demo} trình bày kết quả suy luận trực tiếp bằng hai tệp trọng số thật (\texttt{yolo/best.pt} và \texttt{faster\_rcnn/runs/frcnn\_baseline/best.pt}) trên các bối cảnh đường phố Việt Nam khác nhau thuộc tập \texttt{test} (ảnh \texttt{0107.jpg} với cụm biển \textit{Cấm rẽ trái} + \textit{Giao nhau cùng cấp} trong điều kiện ngược sáng tán cây, và ảnh \texttt{10002.jpg} với cụm biển \textit{Cấm xe tải} + \textit{Cầu hẹp} trên quốc lộ). Cả hai mô hình đều định vị và phân loại chính xác toàn bộ biển báo trong khung hình, trong đó Faster R-CNN đạt độ tin cậy rất cao (96\%--100\%) với hộp bao ôm sát viền biển, còn YOLO11s duy trì độ tin cậy ổn định (88\%--92\%) với tốc độ suy luận cao gấp nhiều lần.
+\subsubsection{Hình 5: Minh họa phát hiện thực tế song song từ trọng số thật}
+\textbf{Câu hỏi:} Kết quả trực quan khi chạy song song hai tệp \texttt{best.pt} trên ảnh đường phố Việt Nam thực tế khác biệt ra sao?
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/fig5_qualitative_demo.png}
-\caption{Minh họa phát hiện thực tế song song giữa YOLO11s (trái) và Faster R-CNN (phải) trên 2 bối cảnh khác nhau thuộc tập Test (\texttt{0107.jpg} và \texttt{10002.jpg}).}
-\label{fig:qualitative_demo}
+\includegraphics[width=0.95\textwidth]{figures/fig5_qualitative_demo.png}
+\caption{Minh họa phát hiện thực tế song song giữa YOLO11s (trái) và Faster R-CNN (phải) trên 2 bối cảnh thuộc tập Test (\texttt{0107.jpg} và \texttt{10002.jpg})}
+\label{fig:qualitative}
 \end{figure}
 
-% ============================================================
-% CHƯƠNG 5: THẢO LUẬN & KHUYẾN NGHỊ
-% ============================================================
-\chapter{Thảo luận, Lựa chọn Mô hình và Hướng Phát triển}
+\textbf{Phân tích trực quan:} Trên cả hai bối cảnh thực tế (\texttt{0107.jpg}: cụm \textit{Cấm rẽ trái + Giao nhau cùng cấp} trong điều kiện ngược sáng tán cây; \texttt{10002.jpg}: cụm \textit{Cấm xe tải + Cầu hẹp} trên quốc lộ), cả hai mô hình đều định vị và phân loại chính xác 100\% biển báo. Faster R-CNN đạt điểm tin cậy rất cao (96\%--100\%) với viền hộp bao ôm khít, còn YOLO11s duy trì độ tin cậy ổn định (88\%--92\%) với tốc độ vượt trội cho ứng dụng thời gian thực.
 
-\section{Ưu nhược điểm và Khuyến nghị kịch bản triển khai}
-Từ các bằng chứng định lượng và định tính ở Chương~4, Bảng~\ref{tab:pros_cons} tổng hợp tiêu chí lựa chọn mô hình theo từng bài toán ứng dụng thực tế:
+% ============================================================
+% 6. CÁC PHÂN TÍCH NÂNG CAO
+% ============================================================
+\section{Các Phân tích Nâng cao (Tối ưu Biển nhỏ \& Video Thời gian thực)}
+
+\subsection{Giải quyết Biển báo Nhỏ: Tiling suy luận và Small Anchors}
+
+\subsubsection{Mục tiêu}
+Khắc phục điểm nghẽn $\text{mAP}_{\text{small}} \approx 0{,}760$ khi biển báo nhỏ ($<32\times32$ px) chỉ chiếm vài ô lưới ở tầng đặc trưng P3 và rất nhạy với sai lệch vài pixel.
+
+\subsubsection{Phương pháp}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Tiling suy luận (\texttt{yolo/scripts/predict.py --tile}):} Với khung hình độ phân giải cao (1920$\times$1080), cắt thành 8 ô $640\times640$ (4 cột $\times$ 2 hàng, chồng lấn 20\% = 128 px) kèm 1 khung toàn ảnh, gom thành \textbf{1 batch suy luận đồng thời trên GPU}, dịch ngược tọa độ và lọc trùng bằng \texttt{batched\_nms}.
+    \item \textbf{Thu nhỏ Anchor RPN (\texttt{faster\_rcnn/train.py --small-anchors}):} Thay kích thước anchor mặc định của 5 tầng FPN bằng bộ thu nhỏ $(16, 32, 64, 128, 256)$ px với 3 tỷ lệ khung $(0{,}5;\; 1{,}0;\; 2{,}0)$ để tăng độ phủ trên biển báo xa.
+\end{enumerate}
+
+\subsubsection{Phân tích đánh đổi}
+Tiling giúp bảo toàn độ phân giải gốc của các cụm biển trên giá long môn mà không cần huấn luyện lại mạng; tuy nhiên số lượng ô tăng làm tăng tải VRAM và giảm FPS (đặc biệt trên video 4K với GPU 4~GB VRAM nên chỉ khuyến nghị dùng cho ảnh tĩnh hoặc video 1080p khi cần soi chi tiết xa).
+
+\subsection{Chống Chồng Nhãn và Nhấp Nháy trên Video Hành trình}
+
+\subsubsection{Mục tiêu}
+Loại bỏ hai lỗi phổ biến khi chạy phát hiện biển báo trên video dashcam thực tế: (1) một biển bị gán đè đồng thời 2 nhãn gần giống nhau, và (2) nhãn bị chớp sai trong 1 khung hình do rung lắc hoặc mờ chuyển động.
+
+\subsubsection{Phương pháp}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Class-agnostic NMS (\texttt{dedup}, $\text{IoU} = 0{,}5$):} Sắp xếp giảm dần theo confidence, giữ hộp điểm cao nhất $B^*$ và loại mọi hộp $B_i$ có $\text{IoU}(B^*, B_i) > 0{,}5$ \textit{không phân biệt lớp}.
+    \item \textbf{ByteTrack + Weighted Vote (cửa sổ 15 frame, \texttt{MIN\_HITS=2}):} Gán \texttt{track\_id} xuyên suốt khung hình; với mỗi track, tích lũy tổng trọng số confidence theo từng lớp trong 15 frame gần nhất và chọn lớp có tổng điểm lớn nhất.
+\end{enumerate}
+
+\subsubsection{Kết quả thực nghiệm trên video hành trình thực tế}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Hiệu quả \texttt{dedup} trên \texttt{dashcam3.mp4} (frame 8000):}
+    \begin{itemize}[leftmargin=1.4em]
+        \item \textit{60 km/h (87\%)} vs \textit{40 km/h (27\%)}: $\text{IoU} = 1{,}00 > 0{,}5 \to$ \textbf{LOẠI}.
+        \item \textit{Cấm tải \& buýt (84\%)} vs \textit{Cấm tải (76\%)}: $\text{IoU} = 0{,}92 > 0{,}5 \to$ \textbf{LOẠI}.
+        \item Các biển đứng cạnh nhau: $\text{IoU} = 0{,}00 \le 0{,}5 \to$ \textbf{GIỮ NGUYÊN}.
+    \end{itemize}
+    \item \textbf{Hiệu quả ByteTrack + Weighted Vote trên \texttt{dashcam2.mp4} (Track \#21):}
+\end{itemize}
 
 \begin{table}[H]
 \centering
-\caption{Tổng hợp ưu nhược điểm và khuyến nghị triển khai thực tế cho hai mô hình}
-\label{tab:pros_cons}
+\begin{tabularx}{\textwidth}{l l Y Y}
+\toprule
+\textbf{Khung hình} & \textbf{Trạng thái} & \textbf{Dự đoán YOLO thô} & \textbf{Sau ByteTrack + Vote (15 frame)} \\
+\midrule
+Frame 357 ($t-2$) & Ổn định & Cấm rẽ trái (77\%) & \texttt{\#21} Cấm rẽ trái (tích lũy 9{,}04đ) \\
+Frame 359 ($t$) & \textbf{Nhiễu 1 frame} & Cấm ô tô (32\%) -- \textit{chớp sai!} & \textbf{Giữ Cấm rẽ trái} (8{,}70đ $>$ 0{,}32đ) \\
+Frame 361 ($t+2$) & Ổn định & Cấm rẽ trái (74\%) & \texttt{\#21} Cấm rẽ trái (tích lũy 9{,}23đ) \\
+\bottomrule
+\end{tabularx}
+\caption{Minh họa cơ chế ByteTrack + Weighted Vote triệt tiêu nhiễu 1 frame trên \texttt{dashcam2.mp4}}
+\label{tab:bytetrack}
+\end{table}
+
+\subsubsection{Phân tích}
+Trong cửa sổ 15 frame liên tiếp ($f = 345..359$), Track \#21 đã tích lũy 8{,}70 điểm cho lớp \textit{Cấm rẽ trái}, nên một khung hình nhiễu \textit{Cấm ô tô} (0{,}32 điểm) tại $f=359$ hoàn toàn không thể gây nhảy nhãn. Kết hợp luồng đọc/hiển thị bất đồng bộ 1$\times$ real-time giúp hệ thống demo chạy mượt trên video 4K 60 FPS (đạt 34{,}2 FPS ở chế độ xuất MP4 với ByteTrack).
+
+% ============================================================
+% 7. DIỄN GIẢI, ĐÁNH ĐỔI VÀ KẾT LUẬN
+% ============================================================
+\section{Diễn giải, Đánh đổi và Kết luận}
+
+\subsection{Phát hiện chính (Key Insights)}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Độ chính xác đều vượt 98{,}3\% mAP@0.5:} Cả YOLO11s (\textbf{0{,}9851}) và Faster R-CNN (\textbf{0{,}9835}) đều đạt khả năng nhận diện rất cao trên 82 lớp biển báo Việt Nam và tái lập nhất quán giữa GPU T4 và RTX 2050 4~GB.
+    \item \textbf{Sự phân hóa rõ giữa One-Stage và Two-Stage:} Faster R-CNN định vị hộp bao khít hơn ở ngưỡng IoU cao ($\text{mAP@0.5:0.95} = 0{,}8358$, biển lớn $+2{,}87\%$), còn YOLO11s vượt trội về tốc độ (\textbf{nhanh gấp 3{,}63$\times$}) và kích thước (\textbf{nhẹ hơn 4{,}62$\times$}).
+    \item \textbf{Biển báo nhỏ là nút thắt chung:} Cả hai họ mô hình đều giảm 15--17 điểm \% trên nhóm $<32\times32$ px ($\approx 0{,}760$), dù đã cải thiện $+11{,}17\%$ nhờ RFS so với baseline YOLO11n.
+\end{itemize}
+
+\subsection{So sánh Đánh đổi và Khuyến nghị Lựa chọn Mô hình}
+\begin{table}[H]
+\centering
 \begin{tabularx}{\textwidth}{l Y Y}
 \toprule
 \textbf{Khía cạnh} & \textbf{Faster R-CNN (Two-Stage)} & \textbf{YOLO11s + RFS (One-Stage)} \\
 \midrule
-\textbf{Ưu điểm chính} &
-  Định vị hộp bao chặt nhất ($\text{mAP@0.5:0.95} = 0{,}8358$, biển lớn $0{,}9345$); hội tụ nhanh sau 16--20 epoch; tổng quát hóa ổn định không overfit. &
-  Tốc độ thời gian thực vượt trội (60{,}70 FPS trên T4, 35{,}63 FPS trên RTX 2050); gọn nhẹ 9{,}46M tham số; $\text{mAP@0.5}$ cao nhất ($0{,}9851$). \\
+\textbf{Ưu điểm} &
+  \textcolor{green!55!black}{\textbf{Định vị hộp bao chặt nhất}} (mAP@0.5:0.95 = 0{,}8358, biển lớn 0{,}9345); hội tụ nhanh sau 16--20 epoch; không overfit. &
+  \textcolor{green!55!black}{\textbf{Tốc độ real-time vượt trội}} (60{,}70 FPS T4, 35{,}63 FPS RTX 2050); gọn nhẹ 9{,}46M tham số; mAP@0.5 cao nhất (0{,}9851). \\
 \midrule
-\textbf{Hạn chế} &
-  Tốc độ chậm hơn 3{,}63$\times$ và nặng hơn 4{,}62$\times$; tốn bộ nhớ VRAM và thời gian huấn luyện. &
-  Độ khít hộp bao ở IoU cao kém hơn nhẹ trên biển vừa/lớn; cần nhiều epoch hơn kèm cân bằng lớp RFS. \\
+\textbf{Nhược điểm} &
+  \textcolor{red!70!black}{Tốc độ thấp hơn 3{,}63$\times$ và nặng hơn 4{,}62$\times$}; tốn VRAM và thời gian huấn luyện. &
+  \textcolor{red!70!black}{Độ khít hộp bao ở IoU cao kém hơn nhẹ} trên biển vừa/lớn; cần nhiều epoch hơn kèm cân bằng RFS. \\
 \midrule
-\textbf{Kịch bản khuyên dùng} &
-  Hệ thống hậu kiểm dữ liệu giao thông offline, trích xuất bản đồ số, hoặc công cụ hỗ trợ tự động gán nhãn (\textit{auto-labeling}) ưu tiên độ chặt hộp bao tối đa. &
-  Triển khai trực tiếp trên camera hành trình (dashcam), hệ thống cảnh báo lái xe ADAS thời gian thực và thiết bị biên (\textit{Edge AI}) bị giới hạn phần cứng. \\
+\textbf{Lựa chọn triển khai} &
+  Hậu kiểm dữ liệu giao thông offline, trích xuất bản đồ số, hoặc hệ thống hỗ trợ gán nhãn tự động (\textit{auto-labeling}). &
+  Triển khai thực tế trên camera hành trình (dashcam), cảnh báo lái xe ADAS thời gian thực và thiết bị biên (\textit{Edge AI}). \\
 \bottomrule
 \end{tabularx}
+\caption{Tổng hợp ưu nhược điểm và khuyến nghị lựa chọn mô hình theo bài toán thực tế}
+\label{tab:recommendations}
 \end{table}
 
-\section{Hạn chế hiện tại và Hướng phát triển}
-Để hoàn thiện hệ thống từ mức bài tập lớn sang sản phẩm vận hành ngoài thực tế, nhóm xác định 4 hướng cải tiến ưu tiên:
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{Khắc phục triệt để rò rỉ dữ liệu 96\%:} Chia lại tập Train/Val/Test theo từng đoạn video hành trình (\textit{group split}) và bổ sung kiểm thử định lượng trên các video dashcam tự quay độc lập.
-    \item \textbf{Cải thiện điểm nghẽn biển báo nhỏ ($\text{mAP}_{\text{small}}$):} Triển khai thực nghiệm đối chứng \texttt{--small-anchors} ($16..256$ px) trên Faster R-CNN, tăng độ phân giải huấn luyện (\texttt{imgsz=960/1280}) cho YOLO11s hoặc bổ sung đầu phát hiện tầng P2.
-    \item \textbf{Mở rộng quy mô 181 lớp trên bộ Zalo Challenge 2025:} Sử dụng trực tiếp dữ liệu đã làm sạch bằng \texttt{src/prepare\_zalo\_data.py} để kiểm chứng độ tổng quát liên miền (\textit{cross-dataset generalization}) và thử nghiệm kiến trúc kết hợp \textit{Detector (YOLO/Faster R-CNN) + Fine-grained CNN Classifier} từ \texttt{src/cnn\_dataset.py}.
-    \item \textbf{Tối ưu triển khai phần cứng biên:} Xuất trọng số sang TensorRT FP16/INT8 và giữ nguyên cơ chế hậu xử lý \texttt{dedup} + \texttt{ByteTrack + Weighted Vote} để đạt tốc độ cao ổn định trên Jetson/thiết bị nhúng.
+\subsection{Giới hạn Dữ liệu và Tác động của Rò rỉ Khung hình}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Chất lượng dữ liệu đầu vào:} Rò rỉ khung hình liền kề ($\approx 96\%$) giữa \texttt{train} và \texttt{val}/\texttt{test} khiến chỉ số mAP trên tập test gốc phản ánh tối ưu trên miền dữ liệu có sẵn hơn là khả năng tổng quát tuyệt đối ngoài môi trường mới; đồng thời 40{,}3\% ảnh bị kéo giãn tỷ lệ có thể làm giảm độ nhạy khi gặp biển tròn chuẩn tỷ lệ ngoài thực tế.
+    \item \textbf{Giới hạn phạm vi thực nghiệm:} Tập trung so sánh định lượng chính trên bộ 82 lớp; nhánh Zalo 181 lớp và mô hình phân loại CNN đã hoàn thiện pipeline chuẩn bị dữ liệu nhưng chưa chạy huấn luyện đầy đủ để đối chiếu liên miền.
+\end{itemize}
+
+\subsection{Kết luận Tổng quát và Đề xuất}
+
+\subsubsection{Kết luận}
+Nhóm 6 đã xây dựng trọn vẹn hệ thống phát hiện biển báo giao thông Việt Nam 82 lớp từ khâu phân tích dữ liệu, chuẩn hóa pipeline dùng chung cho cả hai họ mô hình, tối ưu huấn luyện đến đánh giá chuẩn COCO và demo video thời gian thực. Bằng chứng thực nghiệm khẳng định \textbf{YOLO11s + RFS} là lựa chọn tối ưu cho triển khai thời gian thực trên dashcam/thiết bị biên (nhanh gấp 3{,}63$\times$, nhẹ hơn 4{,}62$\times$, mAP@0.5 = 0{,}9851), trong khi \textbf{Faster R-CNN ResNet50-FPN-v2} phù hợp nhất cho các tác vụ offline đòi hỏi độ chặt hộp bao tối đa (mAP@0.5:0.95 = 0{,}8358).
+
+\subsubsection{Đề xuất hướng phát triển}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Chia tập theo đoạn video (\textit{Group Split}):} Loại bỏ hoàn toàn rò rỉ khung hình liền kề 96\% và xây dựng bộ test video hành trình tự quay độc lập.
+    \item \textbf{Tối ưu sâu cho biển báo nhỏ:} Chạy ablation đầy đủ \texttt{--small-anchors} trên Faster R-CNN, tăng \texttt{imgsz=960/1280} hoặc bổ sung tầng P2 cho YOLO11s.
+    \item \textbf{Mở rộng quy mô 181 lớp \& liên miền:} Huấn luyện và đánh giá chéo trên bộ Zalo Challenge 2025 đã làm sạch bằng \texttt{src/prepare\_zalo\_data.py}, kết hợp kiểm thử kiến trúc hai bước \textit{Detector + CNN Classifier}.
+    \item \textbf{Tối ưu phần cứng biên:} Xuất trọng số sang TensorRT FP16/INT8 kết hợp giữ nguyên lớp hậu xử lý \texttt{dedup} + ByteTrack + Weighted Vote.
 \end{enumerate}
 
 % ============================================================
-% CHƯƠNG 6: KẾT LUẬN
+% 8. TÀI LIỆU THAM KHẢO
 % ============================================================
-\chapter{Kết luận}
+\section{Tài liệu Tham khảo}
 
-Trong đồ án này, Nhóm 6 đã xây dựng hoàn chỉnh quy trình phát hiện và nhận diện 82 lớp biển báo giao thông Việt Nam từ khâu phân tích dữ liệu chuyên sâu, thiết kế pipeline tiền xử lý dùng chung cho cả hai họ mô hình, tối ưu huấn luyện đến đánh giá chuẩn COCO và triển khai demo thời gian thực. Những đóng góp chính bao gồm:
-\begin{itemize}[leftmargin=1.5em]
-    \item Chỉ rõ đặc trưng và 3 rủi ro lớn của dữ liệu thực tế (biển nhỏ chiếm ưu thế, mất cân bằng 45{,}2$\times$, rò rỉ khung hình 96\% và méo ảnh do resize), từ đó áp dụng RFS không nhân bản ảnh và tắt lật ngang để cải thiện trực tiếp $+11{,}17\%$ $\text{mAP}_{\text{small}}$ trên YOLO11.
-    \item Hoàn thiện hệ thống suy luận video hành trình với Tiling, Class-agnostic NMS (\texttt{dedup}) và ByteTrack + Weighted Vote giúp triệt tiêu hiện tượng chồng nhãn và nhảy nhãn đơn khung hình.
-    \item Thực hiện so sánh công bằng trên cùng tập 1.016 ảnh test và cùng thước đo COCO giữa \textbf{YOLO11s} ($\text{mAP@0.5}=0{,}9851$, $60{,}70$ FPS, $9{,}46$M tham số) và \textbf{Faster R-CNN ResNet50-FPN-v2} ($\text{mAP@0.5:0.95}=0{,}8358$, $16{,}72$ FPS, $43{,}67$M tham số), cung cấp cơ sở định lượng rõ ràng cho việc lựa chọn mô hình theo yêu cầu ứng dụng thực tế.
+\subsection{Nguồn dữ liệu}
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+    \item \texttt{star092304}. \textit{Traffic-sign-detection-VietNam Dataset (82 classes, 10,157 images)}. Hugging Face Datasets. \url{https://huggingface.co/datasets/star092304/Traffic-sign-detection-VietNam}
+    \item \texttt{tin-vo}. \textit{ZALO CHALLENGE 2025 - UPDATED-2 Dataset (YOLOv11)}. Roboflow Universe. \url{https://universe.roboflow.com/tin-vo/zalo-challenge-2025-updated-2-duarp}
+\end{enumerate}
+
+\subsection{Công trình và Chuẩn đánh giá}
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+    \item Jocher, G., Qiu, J., \& Chaurasia, A. (2024). \textit{Ultralytics YOLO11}. \url{https://github.com/ultralytics/ultralytics}
+    \item Ren, S., He, K., Girshick, R., \& Sun, J. (2017). Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks. \textit{IEEE TPAMI}, 39(6), 1137--1149.
+    \item Lin, T.-Y., Dollár, P., Girshick, R., He, K., Hariharan, B., \& Belongie, S. (2017). Feature Pyramid Networks for Object Detection. \textit{Proc. IEEE CVPR}, 2117--2125.
+    \item Lin, T.-Y., et al. (2014). Microsoft COCO: Common Objects in Context. \textit{Proc. ECCV}, 740--755.
+    \item Gupta, A., Dollár, P., \& Girshick, R. (2019). LVIS: A Dataset for Large Vocabulary Instance Segmentation (Repeat Factor Sampling). \textit{Proc. IEEE/CVF CVPR}, 5356--5364.
+    \item Zhang, Y., et al. (2022). ByteTrack: Multi-Object Tracking by Associating Every Detection Box. \textit{Proc. ECCV}, 1--21.
+\end{enumerate}
+
+\subsection{Thư viện Python}
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+    \item Paszke, A., et al. (2019). PyTorch \& Torchvision: An Imperative Style, High-Performance Deep Learning Library. \url{https://pytorch.org/}
+    \item Ultralytics YOLO (\texttt{ultralytics $\ge$ 8.3.0}). \url{https://docs.ultralytics.com/}
+    \item Detlefsen, N. S., et al. (2022). TorchMetrics -- Measuring Reproducibility in PyTorch (\texttt{MeanAveragePrecision}). \url{https://lightning.ai/docs/torchmetrics/}
+    \item Bradski, G. (2000). The OpenCV Library (\texttt{opencv-python}), Pillow, PyYAML, TensorBoard, Matplotlib, Pandas.
+\end{enumerate}
+
+\subsection{Mã nguồn}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Repository:} \texttt{BTL-DL-Nhom6}
+    \item \textbf{Branch:} \texttt{main}
+    \item \textbf{Commit hash:} \texttt{09fbec6}
+    \item \textbf{Các kịch bản chính:}
+    \begin{itemize}[leftmargin=1.4em]
+        \item \texttt{yolo/scripts/prepare\_data.py}, \texttt{train.py}, \texttt{evaluate.py}, \texttt{predict.py}
+        \item \texttt{faster\_rcnn/dataset.py}, \texttt{train.py}, \texttt{compare.py}, \texttt{predict.py}
+        \item \texttt{src/prepare\_cnn\_data.py}, \texttt{prepare\_zalo\_data.py}, \texttt{cnn\_dataset.py}
+    \end{itemize}
 \end{itemize}
 
 % ============================================================
-% TÀI LIỆU THAM KHẢO
+% PHỤ LỤC
 % ============================================================
-\begin{thebibliography}{9}
-\bibitem{yolo11}
-G. Jocher, J. Qiu, and A. Chaurasia, \textit{Ultralytics YOLO11}, 2024. Trực tuyến: \url{https://github.com/ultralytics/ultralytics}.
+\clearpage
+\appendix
+\section{Phụ lục}
 
-\bibitem{frcnn}
-S. Ren, K. He, R. Girshick, and J. Sun, ``Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks,'' \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 39, no. 6, pp. 1137--1149, 2017.
+\subsection{Cấu trúc Thư mục Chi tiết}
 
-\bibitem{fpn}
-T.-Y. Lin, P. Dollár, R. Girshick, K. He, B. Hariharan, and S. Belongie, ``Feature Pyramid Networks for Object Detection,'' in \textit{Proc. IEEE CVPR}, 2017, pp. 2117--2125.
+\begin{lstlisting}[caption={Cấu trúc thư mục hoàn chỉnh của dự án BTL-DL-Nhom6}]
+BTL-DL-Nhom6/
+|-- README.md
+|-- LICENSE
+|-- yolo/
+|   |-- README.md
+|   |-- requirements.txt
+|   |-- configs/
+|   |   |-- dataset.yaml
+|   |   |-- dataset_balanced.yaml
+|   |-- data/                  # git-ignored (tai bang prepare_data.py)
+|   |   |-- classid.csv
+|   |   |-- dataset/{train,val,test}/{images,labels}/
+|   |-- scripts/
+|       |-- prepare_data.py    # Tai du lieu, dong bo yaml & tao RFS
+|       |-- train.py           # Huan luyen YOLO11n / YOLO11s
+|       |-- evaluate.py        # Danh gia chuan COCO + --tile
+|       |-- predict.py         # Demo real-time (Tiling, dedup, ByteTrack+Vote)
+|-- faster_rcnn/
+|   |-- requirements.txt
+|   |-- dataset.py             # Chuyen nhan YOLO -> xyxy, dich lop +1
+|   |-- train.py               # Huan luyen ResNet50-FPN-v2 + TensorBoard
+|   |-- compare.py             # So sanh truc dien Faster R-CNN vs YOLO
+|   |-- predict.py             # Demo Faster R-CNN (AMP FP16, nhan TV)
+|   |-- runs/                  # git-ignored (trong so best.pt & log TB)
+|-- src/
+|   |-- prepare_cnn_data.py    # Cat anh bien bao 82 lop cho CNN
+|   |-- prepare_zalo_data.py   # Lam sach bo Zalo 2025 (181 lop) cho YOLO & CNN
+|   |-- cnn_dataset.py         # PyTorch Dataset & DataLoader cho CNN
+|-- reports/
+    |-- report.tex             # Ma nguon bao cao ky thuat LaTeX
+    |-- report.pdf             # Ban bao cao PDF hoan chinh
+    |-- compare_table.xlsx     # Bang tong hop so lieu 5 sheet (Excel)
+    |-- compare_table.csv      # Bang so sanh chinh (CSV UTF-8 BOM)
+    |-- figures/
+        |-- fig1_dataset_eda.png
+        |-- fig2_yolo_ablation.png
+        |-- fig3_frcnn_training.png
+        |-- fig4_model_comparison.png
+        |-- fig5_qualitative_demo.png
+\end{lstlisting}
 
-\bibitem{coco}
-T.-Y. Lin et al., ``Microsoft COCO: Common Objects in Context,'' in \textit{Proc. ECCV}, 2014, pp. 740--755.
+\textbf{Giải thích các thư mục chính:}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+    \item \texttt{yolo/}: Toàn bộ cấu hình và kịch bản chuẩn bị dữ liệu, huấn luyện, đánh giá COCO và demo suy luận thời gian thực cho họ YOLO11.
+    \item \texttt{faster\_rcnn/}: Kịch bản đọc chung dữ liệu YOLO, huấn luyện Faster R-CNN (ResNet50-FPN-v2), đánh giá đối chiếu công bằng (\texttt{compare.py}) và demo.
+    \item \texttt{src/}: Pipeline chuẩn bị dữ liệu cho mô hình phân loại CNN và làm sạch bộ dữ liệu mở rộng Zalo Challenge 2025.
+    \item \texttt{reports/}: Chứa báo cáo kỹ thuật LaTeX/PDF, tệp bảng số liệu so sánh Excel/CSV và 5 biểu đồ minh họa chất lượng cao.
+\end{itemize}
 
-\bibitem{rfs}
-A. Gupta, P. Dollár, and R. Girshick, ``LVIS: A Dataset for Large Vocabulary Instance Segmentation,'' in \textit{Proc. IEEE/CVF CVPR}, 2019, pp. 5356--5364.
+\subsection{Dependencies}
 
-\bibitem{bytetrack}
-Y. Zhang et al., ``ByteTrack: Multi-Object Tracking by Associating Every Detection Box,'' in \textit{Proc. ECCV}, 2022, pp. 1--21.
-
-\bibitem{dataset_vn}
-\texttt{star092304}, ``Traffic-sign-detection-VietNam Dataset (82 classes, 10,157 images),'' Hugging Face Datasets. Trực tuyến: \url{https://huggingface.co/datasets/star092304/Traffic-sign-detection-VietNam}.
-
-\bibitem{dataset_zalo}
-\texttt{tin-vo}, ``ZALO CHALLENGE 2025 - UPDATED-2 Dataset (YOLOv11),'' Roboflow Universe. Trực tuyến: \url{https://universe.roboflow.com/tin-vo/zalo-challenge-2025-updated-2-duarp}.
-\end{thebibliography}
+\begin{lstlisting}[caption={Tổng hợp thư viện yêu cầu (yolo/requirements.txt \& faster\_rcnn/requirements.txt)}]
+# Cai PyTorch + torchvision CUDA khop phien ban truoc (vd: torch 2.11 + torchvision 0.26)
+ultralytics>=8.3.0
+huggingface-hub>=0.25.0
+pyyaml>=6.0
+opencv-python>=4.9.0
+pillow>=10.0.0
+torchmetrics>=1.4.0
+pycocotools>=2.0.7
+tensorboard>=2.17.0
+tqdm>=4.66.0
+lap>=0.5.12
+\end{lstlisting}
 
 \end{document}
