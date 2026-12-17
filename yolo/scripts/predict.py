@@ -48,8 +48,11 @@ def predict_frame(
     for (ox, oy, _), r in zip(patches, res_list):
         if r.boxes is not None and len(r.boxes):
             b = r.boxes.xyxy.cpu()
-            b[:, [0, 2]] += ox; b[:, [1, 3]] += oy
-            bs.append(b); ss.append(r.boxes.conf.cpu()); cs.append(r.boxes.cls.cpu().to(torch.int64))
+            b[:, [0, 2]] += ox
+            b[:, [1, 3]] += oy
+            bs.append(b)
+            ss.append(r.boxes.conf.cpu())
+            cs.append(r.boxes.cls.cpu().to(torch.int64))
     if not bs:
         return np.zeros((0, 4), np.float32), np.zeros((0,), np.float32), np.zeros((0,), np.int64)
 
@@ -65,6 +68,24 @@ def dedup(boxes, scores, labels, ids=None, iou: float = 0.5):
         return boxes, scores, labels, ids
     k = nms(torch.as_tensor(boxes, dtype=torch.float32), torch.as_tensor(scores, dtype=torch.float32), iou).numpy()
     return boxes[k], scores[k], labels[k], (ids[k] if ids is not None else None)
+
+
+def _place_label_rect(
+    x1: int, y1: int, y2: int, tw: int, th: int, w: int, h: int, placed: list[tuple[int, int, int, int]]
+) -> tuple[int, int, int, int]:
+    lx1, ly1 = max(0, min(x1, w - tw)), max(0, y1 - th - 2)
+    rect, step = (lx1, ly1, lx1 + tw, ly1 + th), -(th + 3)
+    for _ in range(10):
+        overlaps = any(not (rect[2] <= r[0] or rect[0] >= r[2] or rect[3] <= r[1] or rect[1] >= r[3]) for r in placed)
+        if not overlaps:
+            break
+        ny1 = rect[1] + step
+        if ny1 < 0:
+            step, ny1 = th + 3, min(h - th, y2 + 2)
+        elif ny1 + th > h:
+            break
+        rect = (lx1, ny1, lx1 + tw, ny1 + th)
+    return rect
 
 
 def draw_frame(img: np.ndarray, dets, names: dict[int, str], font, hud: str = "") -> np.ndarray:
@@ -85,17 +106,7 @@ def draw_frame(img: np.ndarray, dets, names: dict[int, str], font, hud: str = ""
         text = f"{tid}{names.get(int(labels[i]), labels[i])} {scores[i]:.0%}"
         tb = draw.textbbox((0, 0), text, font=font)
         tw, th = tb[2] - tb[0] + 8, tb[3] - tb[1] + 6
-        lx1, ly1 = max(0, min(x1, w - tw)), max(0, y1 - th - 2)
-        rect, step = (lx1, ly1, lx1 + tw, ly1 + th), -(th + 3)
-        for _ in range(10):
-            if not any(not (rect[2] <= r[0] or rect[0] >= r[2] or rect[3] <= r[1] or rect[1] >= r[3]) for r in placed):
-                break
-            ny1 = rect[1] + step
-            if ny1 < 0:
-                step, ny1 = th + 3, min(h - th, y2 + 2)
-            elif ny1 + th > h:
-                break
-            rect = (lx1, ny1, lx1 + tw, ny1 + th)
+        rect = _place_label_rect(x1, y1, y2, tw, th, w, h, placed)
         placed.append(rect)
         draw.rectangle(rect, fill=(0, 140, 0))
         draw.text((rect[0] + 4, rect[1] + 2), text, font=font, fill=(255, 255, 255))
@@ -105,6 +116,46 @@ def draw_frame(img: np.ndarray, dets, names: dict[int, str], font, hud: str = ""
         draw.rectangle((8, 8, tb[2] + 20, tb[3] + 18), fill=(0, 0, 0))
         draw.text((14, 12), hud, font=font, fill=(255, 230, 0))
     return cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
+
+
+def _track_and_vote(
+    model: YOLO,
+    frame: np.ndarray,
+    conf: float,
+    device: str,
+    votes: dict[int, deque[tuple[int, float]]],
+    empty,
+):
+    r = model.track(
+        frame, imgsz=IMGSZ, conf=conf, iou=IOU, device=device,
+        half=(device != "cpu"), persist=True, tracker="bytetrack.yaml", verbose=False,
+    )[0]
+    if r.boxes is None or not len(r.boxes):
+        return empty
+    rb = r.boxes.xyxy.cpu().numpy()
+    rs = r.boxes.conf.cpu().numpy()
+    rc = r.boxes.cls.cpu().numpy().astype(int)
+    rid = r.boxes.id.cpu().numpy().astype(int) if r.boxes.id is not None else np.full(len(rb), -1)
+
+    out_rows = []
+    for box, sc, cid, tid in zip(rb, rs, rc, rid):
+        if tid >= 0:
+            votes[tid].append((int(cid), float(sc)))
+            if len(votes[tid]) < MIN_HITS:
+                continue
+            tot: dict[int, float] = defaultdict(float)
+            for c, s in votes[tid]:
+                tot[c] += s
+            cid = max(tot, key=tot.get)
+        out_rows.append((box, sc, cid, tid))
+    if not out_rows:
+        return empty
+    b, s, c, i = zip(*out_rows)
+    return dedup(np.array(b), np.array(s), np.array(c), np.array(i))
+
+
+def _is_video_source(source: str) -> bool:
+    return source.isdigit() or Path(source).suffix.lower() in VIDEO_EXTS or source.startswith("rtsp://")
 
 
 def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Path, device: str, args) -> None:
@@ -124,26 +175,7 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
     def detect(frame: np.ndarray):
         if args.tile:
             return dedup(*predict_frame(model, frame, IMGSZ, args.conf, IOU, device, tile=True))
-        r = model.track(frame, imgsz=IMGSZ, conf=args.conf, iou=IOU, device=device, half=(device != "cpu"), persist=True, tracker="bytetrack.yaml", verbose=False)[0]
-        if r.boxes is None or not len(r.boxes):
-            return empty
-        rb, rs, rc = r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy(), r.boxes.cls.cpu().numpy().astype(int)
-        rid = r.boxes.id.cpu().numpy().astype(int) if r.boxes.id is not None else np.full(len(rb), -1)
-        out_rows = []
-        for box, sc, cid, tid in zip(rb, rs, rc, rid):
-            if tid >= 0:
-                votes[tid].append((int(cid), float(sc)))
-                if len(votes[tid]) < MIN_HITS:
-                    continue
-                tot = defaultdict(float)
-                for c, s in votes[tid]:
-                    tot[c] += s
-                cid = max(tot, key=tot.get)
-            out_rows.append((box, sc, cid, tid))
-        if not out_rows:
-            return empty
-        b, s, c, i = zip(*out_rows)
-        return dedup(np.array(b), np.array(s), np.array(c), np.array(i))
+        return _track_and_vote(model, frame, args.conf, device, votes, empty)
 
     lock, stop_evt = threading.Lock(), threading.Event()
     state = {"frame": None, "dets": empty, "inf_fps": 0.0}
@@ -154,12 +186,14 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
             with lock:
                 frm = state["frame"]
             if frm is None or id(frm) == last_id:
-                time.sleep(0.002); continue
+                time.sleep(0.002)
+                continue
             last_id, t0 = id(frm), time.perf_counter()
             dets = detect(frm)
             fps = 1.0 / max(time.perf_counter() - t0, 1e-6)
             with lock:
-                state["dets"], state["inf_fps"] = dets, (fps if state["inf_fps"] == 0 else 0.85 * state["inf_fps"] + 0.15 * fps)
+                state["dets"] = dets
+                state["inf_fps"] = fps if state["inf_fps"] == 0 else 0.85 * state["inf_fps"] + 0.15 * fps
 
     th = threading.Thread(target=worker, daemon=True) if args.show else None
     if th:
@@ -176,7 +210,8 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
             ok, frame = cap.read()
             if not ok:
                 break
-            cur_idx += 1; n_frames += 1
+            cur_idx += 1
+            n_frames += 1
 
             if args.show:
                 with lock:
@@ -202,7 +237,9 @@ def run_video(model: YOLO, source: int | str, names: dict[int, str], out_dir: Pa
         stop_evt.set()
         if th:
             th.join(timeout=1.0)
-        cap.release(); writer.release(); cv2.destroyAllWindows()
+        cap.release()
+        writer.release()
+        cv2.destroyAllWindows()
     print(f"Xong {n_frames} frames | Model FPS: {state['inf_fps']:.1f} | Lưu tại: {out_path}")
 
 
@@ -220,7 +257,7 @@ def main() -> None:
     names = load_names(ROOT / "data" / "classid.csv", model.names)
     out_dir = ROOT / "runs" / "predict"
 
-    if args.source.isdigit() or Path(args.source).suffix.lower() in VIDEO_EXTS or args.source.startswith("rtsp://"):
+    if _is_video_source(args.source):
         run_video(model, int(args.source) if args.source.isdigit() else args.source, names, out_dir, device, args)
         return
 
@@ -236,7 +273,8 @@ def main() -> None:
         vis = draw_frame(img, dets, names, font)
         cv2.imwrite(str(out_dir / img_p.name), vis)
         if args.show:
-            cv2.imshow(img_p.name, vis); cv2.waitKey(0)
+            cv2.imshow(img_p.name, vis)
+            cv2.waitKey(0)
         print(f"[{img_p.name}] {len(dets[0])} dets: " + (", ".join(f"{names.get(int(c), c)}({s:.0%})" for c, s in zip(dets[2], dets[1])) or "none"))
     cv2.destroyAllWindows()
 

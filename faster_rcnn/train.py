@@ -34,6 +34,15 @@ def build_model(num_classes: int = 82, small_anchors: bool = False, pretrained: 
     return model
 
 
+def _filter_prediction(output: dict[str, torch.Tensor], score_thresh: float) -> dict[str, torch.Tensor]:
+    mask = output["scores"] >= score_thresh
+    return {
+        "boxes": output["boxes"][mask].cpu(),
+        "scores": output["scores"][mask].cpu(),
+        "labels": (output["labels"][mask] - 1).cpu(),  # về nhãn 0..81
+    }
+
+
 @torch.inference_mode()
 def evaluate_frcnn(model, loader: DataLoader, device: torch.device, score_thresh: float = 0.05) -> dict[str, float]:
     """Tính mAP@0.5, mAP@0.5:0.95, mAP_small/medium/large và FPS trên 1 DataLoader."""
@@ -53,14 +62,7 @@ def evaluate_frcnn(model, loader: DataLoader, device: torch.device, score_thresh
         infer_sec += time.perf_counter() - t0
         n_imgs += len(images_dev)
 
-        preds = [
-            {
-                "boxes": o["boxes"][o["scores"] >= score_thresh].cpu(),
-                "scores": o["scores"][o["scores"] >= score_thresh].cpu(),
-                "labels": (o["labels"][o["scores"] >= score_thresh] - 1).cpu(),  # về nhãn 0..81
-            }
-            for o in outputs
-        ]
+        preds = [_filter_prediction(o, score_thresh) for o in outputs]
         gts = [{"boxes": t["boxes"], "labels": t["labels"] - 1} for t in targets]
         metric.update(preds, gts)
 
@@ -74,6 +76,37 @@ def evaluate_frcnn(model, loader: DataLoader, device: torch.device, score_thresh
         "fps": round(n_imgs / max(infer_sec, 1e-6), 2),
         "params_M": round(sum(p.numel() for p in model.parameters()) / 1e6, 2),
     }
+
+
+def _train_one_epoch(
+    model,
+    train_loader: DataLoader,
+    optimizer: torch.optim.Optimizer,
+    scaler: torch.amp.GradScaler,
+    device: torch.device,
+    use_amp: bool,
+    desc: str,
+) -> float:
+    model.train()
+    total_loss = 0.0
+    for images, targets in tqdm(train_loader, desc=desc, leave=False):
+        images = [img.to(device) for img in images]
+        targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
+
+        optimizer.zero_grad(set_to_none=True)
+        with torch.amp.autocast(device.type, enabled=use_amp):
+            loss_dict = model(images, targets)
+            loss = sum(loss_dict.values())
+
+        if not torch.isfinite(loss):
+            continue
+
+        scaler.scale(loss).backward()
+        scaler.step(optimizer)
+        scaler.update()
+        total_loss += float(loss.item())
+
+    return total_loss / max(len(train_loader), 1)
 
 
 def main():
@@ -108,48 +141,32 @@ def main():
     scaler = torch.amp.GradScaler(device.type, enabled=use_amp)
 
     best_map = -1.0
-    for epoch in range(1, args.epochs + 1):
-        model.train()
-        total_loss = 0.0
-        for images, targets in tqdm(train_loader, desc=f"Epoch {epoch}/{args.epochs}", leave=False):
-            images = [img.to(device) for img in images]
-            targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
-
-            optimizer.zero_grad(set_to_none=True)
-            with torch.amp.autocast(device.type, enabled=use_amp):
-                loss_dict = model(images, targets)
-                loss = sum(loss_dict.values())
-
-            if not torch.isfinite(loss):
-                continue
-
-            scaler.scale(loss).backward()
-            scaler.step(optimizer)
-            scaler.update()
-            total_loss += float(loss.item())
-
-        scheduler.step()
-        avg_loss = total_loss / max(len(train_loader), 1)
-        val_m = evaluate_frcnn(model, val_loader, device)
-
-        writer.add_scalar("train/loss", avg_loss, epoch)
-        for k in ("mAP50", "mAP50_95", "mAP_small"):
-            writer.add_scalar(f"val/{k}", val_m[k], epoch)
-
-        mark = ""
-        if val_m["mAP50_95"] > best_map:
-            best_map = val_m["mAP50_95"]
-            torch.save(
-                {"model": model.state_dict(), "small_anchors": args.small_anchors, "metrics": val_m},
-                run_dir / "best.pt",
+    try:
+        for epoch in range(1, args.epochs + 1):
+            avg_loss = _train_one_epoch(
+                model, train_loader, optimizer, scaler, device, use_amp, f"Epoch {epoch}/{args.epochs}"
             )
-            mark = " [BEST]"
-        print(
-            f"Epoch {epoch:02d} | loss={avg_loss:.4f} | mAP50={val_m['mAP50']:.4f} "
-            f"| mAP50-95={val_m['mAP50_95']:.4f} | mAP_small={val_m['mAP_small']:.4f}{mark}"
-        )
+            scheduler.step()
+            val_m = evaluate_frcnn(model, val_loader, device)
 
-    writer.close()
+            writer.add_scalar("train/loss", avg_loss, epoch)
+            for k in ("mAP50", "mAP50_95", "mAP_small"):
+                writer.add_scalar(f"val/{k}", val_m[k], epoch)
+
+            mark = ""
+            if val_m["mAP50_95"] > best_map:
+                best_map = val_m["mAP50_95"]
+                torch.save(
+                    {"model": model.state_dict(), "small_anchors": args.small_anchors, "metrics": val_m},
+                    run_dir / "best.pt",
+                )
+                mark = " [BEST]"
+            print(
+                f"Epoch {epoch:02d} | loss={avg_loss:.4f} | mAP50={val_m['mAP50']:.4f} "
+                f"| mAP50-95={val_m['mAP50_95']:.4f} | mAP_small={val_m['mAP_small']:.4f}{mark}"
+            )
+    finally:
+        writer.close()
 
 
 if __name__ == "__main__":

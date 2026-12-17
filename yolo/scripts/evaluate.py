@@ -39,6 +39,24 @@ def load_gt(label_path: Path, img_w: int, img_h: int) -> tuple[torch.Tensor, tor
     )
 
 
+def _resolve_split_dirs(data_yaml: Path, split: str) -> tuple[Path, Path]:
+    cfg = yaml.safe_load(data_yaml.read_text(encoding="utf-8"))
+    base = Path(cfg["path"])
+    if not base.is_absolute():
+        base = (data_yaml.parent / base).resolve()
+    imgs_dir = base / cfg.get(split, f"{split}/images")
+    return imgs_dir, imgs_dir.parent / "labels"
+
+
+def _accumulate_size_counts(gt_boxes: torch.Tensor, size_cnt: dict[str, int]) -> None:
+    if not len(gt_boxes):
+        return
+    areas = (gt_boxes[:, 2] - gt_boxes[:, 0]) * (gt_boxes[:, 3] - gt_boxes[:, 1])
+    size_cnt["small"] += int((areas < 32**2).sum())
+    size_cnt["medium"] += int(((areas >= 32**2) & (areas < 96**2)).sum())
+    size_cnt["large"] += int((areas >= 96**2).sum())
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Đánh giá YOLO (COCO mAP + phân tích biển báo nhỏ).")
     p.add_argument("--weights", type=Path, default=ROOT / "best.pt")
@@ -46,12 +64,7 @@ def main() -> None:
     p.add_argument("--tile", action="store_true", help="Bật tiling ảnh độ phân giải cao.")
     args = p.parse_args()
 
-    cfg = yaml.safe_load(DATA_YAML.read_text(encoding="utf-8"))
-    base = Path(cfg["path"])
-    if not base.is_absolute():
-        base = (DATA_YAML.parent / base).resolve()
-    imgs_dir = base / cfg.get(args.split, f"{args.split}/images")
-    lbls_dir = imgs_dir.parent / "labels"
+    imgs_dir, lbls_dir = _resolve_split_dirs(DATA_YAML, args.split)
     img_paths = sorted(x for x in imgs_dir.iterdir() if x.is_file() and x.suffix.lower() in IMG_EXTS)
 
     device = "0" if torch.cuda.is_available() else "cpu"
@@ -66,11 +79,7 @@ def main() -> None:
             continue
         h, w = img.shape[:2]
         gt_b, gt_l = load_gt(lbls_dir / f"{img_p.stem}.txt", w, h)
-        if len(gt_b):
-            areas = (gt_b[:, 2] - gt_b[:, 0]) * (gt_b[:, 3] - gt_b[:, 1])
-            size_cnt["small"] += int((areas < 32**2).sum())
-            size_cnt["medium"] += int(((areas >= 32**2) & (areas < 96**2)).sum())
-            size_cnt["large"] += int((areas >= 96**2).sum())
+        _accumulate_size_counts(gt_b, size_cnt)
 
         if device != "cpu":
             torch.cuda.synchronize()

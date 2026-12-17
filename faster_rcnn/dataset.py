@@ -52,31 +52,35 @@ class TrafficSignDataset(Dataset):
     def __len__(self) -> int:
         return len(self.image_paths)
 
-    def __getitem__(self, idx: int):
-        img_path = self.image_paths[idx]
-        with Image.open(img_path) as img:
-            img = img.convert("RGB")
-            img_w, img_h = img.size
-            img_tensor = self.transform(img)
-
-        boxes, labels = [], []
-        label_path = self.labels_dir / f"{img_path.stem}.txt"
+    def _load_target(self, label_path: Path, img_w: int, img_h: int) -> dict[str, torch.Tensor]:
+        boxes: list[list[float]] = []
+        labels: list[int] = []
         if label_path.is_file():
             for line in label_path.read_text(encoding="utf-8").splitlines():
                 parts = line.split()
                 if len(parts) != 5:
                     continue
                 cls_id, xc, yc, w, h = int(parts[0]), *map(float, parts[1:])
-                if 0 <= cls_id < self.num_classes and w > 0 and h > 0:
-                    box = yolo_to_xyxy(xc, yc, w, h, img_w, img_h)
-                    if box[2] - box[0] >= 1.0 and box[3] - box[1] >= 1.0:
-                        boxes.append(box)
-                        labels.append(cls_id + 1)  # +1 vì lớp 0 là background
+                if not (0 <= cls_id < self.num_classes and w > 0 and h > 0):
+                    continue
+                box = yolo_to_xyxy(xc, yc, w, h, img_w, img_h)
+                if box[2] - box[0] >= 1.0 and box[3] - box[1] >= 1.0:
+                    boxes.append(box)
+                    labels.append(cls_id + 1)  # +1 vì lớp 0 là background
 
-        target = {
+        return {
             "boxes": torch.tensor(boxes, dtype=torch.float32) if boxes else torch.zeros((0, 4)),
             "labels": torch.tensor(labels, dtype=torch.int64) if labels else torch.zeros((0,), dtype=torch.int64),
         }
+
+    def __getitem__(self, idx: int):
+        img_path = self.image_paths[idx]
+        with Image.open(img_path) as raw_img:
+            img = raw_img.convert("RGB")
+            img_w, img_h = img.size
+            img_tensor = self.transform(img)
+
+        target = self._load_target(self.labels_dir / f"{img_path.stem}.txt", img_w, img_h)
         return img_tensor, target
 
 

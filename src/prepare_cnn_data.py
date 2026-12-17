@@ -9,6 +9,18 @@ from pathlib import Path
 from PIL import Image
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
+METADATA_FIELDS = (
+    "split",
+    "filepath",
+    "class_id",
+    "orig_image",
+    "x1",
+    "y1",
+    "x2",
+    "y2",
+    "width",
+    "height",
+)
 
 
 def load_class_map(csv_path: Path) -> dict[int, dict[str, str]]:
@@ -55,6 +67,24 @@ def find_image_for_label(images_dir: Path, stem: str) -> Path | None:
     return None
 
 
+def _parse_yolo_line(line: str, max_class_id: int) -> tuple[int, float, float, float, float] | None:
+    parts = line.split()
+    if len(parts) != 5:
+        return None
+    cls_id = int(parts[0])
+    xc, yc, w, h = map(float, parts[1:])
+    if not (0 <= cls_id <= max_class_id and w > 0 and h > 0):
+        return None
+    return cls_id, xc, yc, w, h
+
+
+def _write_metadata_csv(metadata_path: Path, records: list[dict[str, object]]) -> None:
+    with open(metadata_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(METADATA_FIELDS))
+        writer.writeheader()
+        writer.writerows(records)
+
+
 def process_split(
     dataset_dir: Path,
     output_dir: Path,
@@ -82,59 +112,43 @@ def process_split(
     )
     classes_seen: set[int] = set()
 
-    label_files = sorted(labels_dir.glob("*.txt"))
-    for label_path in label_files:
+    for label_path in sorted(labels_dir.glob("*.txt")):
         img_path = find_image_for_label(images_dir, label_path.stem)
         if img_path is None:
             continue
 
         stats["images_total"] += 1
-        lines = [
-            line.strip()
-            for line in label_path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        ]
+        lines = [line.strip() for line in label_path.read_text(encoding="utf-8").splitlines() if line.strip()]
         if not lines:
             stats["images_empty"] += 1
             continue
 
-        with Image.open(img_path) as img:
-            img = img.convert("RGB")
+        with Image.open(img_path) as raw_img:
+            img = raw_img.convert("RGB")
             img_w, img_h = img.size
 
             for obj_idx, line in enumerate(lines):
-                parts = line.split()
-                if len(parts) != 5:
+                parsed = _parse_yolo_line(line, max_class_id)
+                if parsed is None:
                     stats["boxes_skipped_invalid"] += 1
                     continue
 
-                cls_id = int(parts[0])
-                xc, yc, w, h = map(float, parts[1:])
-                if not (0 <= cls_id <= max_class_id and w > 0 and h > 0):
-                    stats["boxes_skipped_invalid"] += 1
-                    continue
-
-                x1, y1, x2, y2 = yolo_to_pixel_box(
-                    xc, yc, w, h, img_w, img_h, pad_ratio=pad_ratio
-                )
-                crop_w = x2 - x1
-                crop_h = y2 - y1
+                cls_id, xc, yc, w, h = parsed
+                x1, y1, x2, y2 = yolo_to_pixel_box(xc, yc, w, h, img_w, img_h, pad_ratio=pad_ratio)
+                crop_w, crop_h = x2 - x1, y2 - y1
                 if crop_w < min_size or crop_h < min_size:
                     stats["boxes_skipped_small"] += 1
                     continue
 
                 cls_dir = split_out_dir / f"{cls_id:02d}"
                 cls_dir.mkdir(parents=True, exist_ok=True)
-
-                crop_name = f"{label_path.stem}_obj{obj_idx:02d}.jpg"
-                crop_path = cls_dir / crop_name
+                crop_path = cls_dir / f"{label_path.stem}_obj{obj_idx:02d}.jpg"
                 img.crop((x1, y1, x2, y2)).save(crop_path, format="JPEG", quality=95)
 
-                rel_path = crop_path.relative_to(output_dir).as_posix()
                 records.append(
                     {
                         "split": split,
-                        "filepath": rel_path,
+                        "filepath": crop_path.relative_to(output_dir).as_posix(),
                         "class_id": cls_id,
                         "orig_image": img_path.name,
                         "x1": x1,
@@ -222,22 +236,7 @@ def main() -> None:
         )
 
     metadata_path = args.output_dir / "metadata.csv"
-    fieldnames = [
-        "split",
-        "filepath",
-        "class_id",
-        "orig_image",
-        "x1",
-        "y1",
-        "x2",
-        "y2",
-        "width",
-        "height",
-    ]
-    with open(metadata_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(all_records)
+    _write_metadata_csv(metadata_path, all_records)
 
     print(f"\nHoàn tất! Đã lưu {len(all_records)} mẫu vào {metadata_path}")
 

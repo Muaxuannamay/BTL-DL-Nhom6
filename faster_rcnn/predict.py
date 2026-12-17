@@ -28,6 +28,24 @@ def load_vn_names(csv_path: Path) -> dict[int, str]:
         return {int(r["ID"].strip()): r["classes-vn"].strip() for r in csv.DictReader(f)}
 
 
+def _place_label_rect(
+    x1: int, y1: int, y2: int, tw: int, th: int, w: int, h: int, placed: list[tuple[int, int, int, int]]
+) -> tuple[int, int, int, int]:
+    lx1, ly1 = max(0, min(x1, w - tw)), max(0, y1 - th - 2)
+    rect, step = (lx1, ly1, lx1 + tw, ly1 + th), -(th + 3)
+    for _ in range(8):
+        overlaps = any(not (rect[2] <= r[0] or rect[0] >= r[2] or rect[3] <= r[1] or rect[1] >= r[3]) for r in placed)
+        if not overlaps:
+            break
+        ny1 = rect[1] + step
+        if ny1 < 0:
+            step, ny1 = th + 3, min(h - th, y2 + 2)
+        elif ny1 + th > h:
+            break
+        rect = (lx1, ny1, lx1 + tw, ny1 + th)
+    return rect
+
+
 def draw_frame(frame_bgr: np.ndarray, boxes, labels, scores, names: dict[int, str], font, hud: str = "") -> np.ndarray:
     out = frame_bgr.copy()
     h, w = out.shape[:2]
@@ -44,17 +62,7 @@ def draw_frame(frame_bgr: np.ndarray, boxes, labels, scores, names: dict[int, st
         text = f"{names.get(int(labels[i]), str(int(labels[i])))} {scores[i]:.0%}"
         tb = draw.textbbox((0, 0), text, font=font)
         tw, th = tb[2] - tb[0] + 10, tb[3] - tb[1] + 6
-        lx1, ly1 = max(0, min(x1, w - tw)), max(0, y1 - th - 2)
-        rect, step = (lx1, ly1, lx1 + tw, ly1 + th), -(th + 3)
-        for _ in range(8):
-            if not any(not (rect[2] <= r[0] or rect[0] >= r[2] or rect[3] <= r[1] or rect[1] >= r[3]) for r in placed):
-                break
-            ny1 = rect[1] + step
-            if ny1 < 0:
-                step, ny1 = th + 3, min(h - th, y2 + 2)
-            elif ny1 + th > h:
-                break
-            rect = (lx1, ny1, lx1 + tw, ny1 + th)
+        rect = _place_label_rect(x1, y1, y2, tw, th, w, h, placed)
         placed.append(rect)
         draw.rectangle(rect, fill=(246, 59, 5))
         draw.text((rect[0] + 5, rect[1] + 2), text, font=font, fill=(255, 255, 255))
@@ -123,6 +131,28 @@ def run_video(model, source: int | str, names: dict[int, str], out_dir: Path, de
     print(f"Xong {n_frames} frames | Avg FPS: {n_frames / max(infer_sec, 1e-6):.2f} | Lưu tại: {out_path}")
 
 
+def _is_video_source(source: str) -> bool:
+    return source.isdigit() or Path(source).suffix.lower() in VIDEO_EXTS or source.startswith("rtsp://")
+
+
+def _run_images(model, src: Path, names: dict[int, str], out_dir: Path, device: torch.device, args) -> None:
+    imgs = sorted(x for x in src.iterdir() if x.suffix.lower() in IMG_EXTS) if src.is_dir() else [src]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    font = ImageFont.truetype(str(FONT_PATH), 18) if FONT_PATH.is_file() else ImageFont.load_default()
+    for img_p in imgs:
+        frame = cv2.imread(str(img_p))
+        if frame is None:
+            continue
+        boxes, labels, scores = predict_frame(model, frame, device, args.conf)
+        vis = draw_frame(frame, boxes, labels, scores, names, font)
+        cv2.imwrite(str(out_dir / img_p.name), vis)
+        if args.show:
+            cv2.imshow(img_p.name, vis)
+            cv2.waitKey(0)
+        print(f"[{img_p.name}] {len(boxes)} biển: " + (", ".join(f"{names.get(int(c), c)} ({s:.0%})" for c, s in zip(labels, scores)) or "không có"))
+    cv2.destroyAllWindows()
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Demo Faster R-CNN trên ảnh / thư mục / video / webcam.")
     p.add_argument("--source", required=True, help="Đường dẫn ảnh, thư mục ảnh, file video hoặc '0' cho webcam.")
@@ -139,26 +169,10 @@ def main() -> None:
     names = load_vn_names(REPO / "yolo" / "data" / "classid.csv")
     out_dir = ROOT / "runs" / "predict"
 
-    if args.source.isdigit() or Path(args.source).suffix.lower() in VIDEO_EXTS or args.source.startswith("rtsp://"):
+    if _is_video_source(args.source):
         run_video(model, int(args.source) if args.source.isdigit() else args.source, names, out_dir, device, args)
         return
-
-    src = Path(args.source)
-    imgs = sorted(x for x in src.iterdir() if x.suffix.lower() in IMG_EXTS) if src.is_dir() else [src]
-    out_dir.mkdir(parents=True, exist_ok=True)
-    font = ImageFont.truetype(str(FONT_PATH), 18) if FONT_PATH.is_file() else ImageFont.load_default()
-    for img_p in imgs:
-        frame = cv2.imread(str(img_p))
-        if frame is None:
-            continue
-        boxes, labels, scores = predict_frame(model, frame, device, args.conf)
-        vis = draw_frame(frame, boxes, labels, scores, names, font)
-        cv2.imwrite(str(out_dir / img_p.name), vis)
-        if args.show:
-            cv2.imshow(img_p.name, vis)
-            cv2.waitKey(0)
-        print(f"[{img_p.name}] {len(boxes)} biển: " + (", ".join(f"{names.get(int(c), c)} ({s:.0%})" for c, s in zip(labels, scores)) or "không có"))
-    cv2.destroyAllWindows()
+    _run_images(model, Path(args.source), names, out_dir, device, args)
 
 
 if __name__ == "__main__":

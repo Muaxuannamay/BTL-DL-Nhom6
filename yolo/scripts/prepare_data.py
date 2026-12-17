@@ -26,6 +26,38 @@ def find_dataset_root(out_dir: Path) -> Path | None:
     return next((p for p in out_dir.iterdir() if p.is_dir() and (p / "train" / "images").is_dir()), None)
 
 
+def _read_label_classes(label_path: Path) -> set[int]:
+    if not label_path.is_file():
+        return set()
+    return {int(line.split()[0]) for line in label_path.read_text(encoding="utf-8").splitlines() if line.strip()}
+
+
+def _load_class_names(csv_path: Path, lang: str) -> dict[int, str]:
+    col = "classes-en" if lang == "en" else "classes-vn"
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        return dict(sorted((int(r["ID"].strip()), r[col].strip()) for r in csv.DictReader(f)))
+
+
+def _write_dataset_config(ds_root: Path, names: dict[int, str]) -> None:
+    cfg = {
+        "path": ds_root.resolve().as_posix(),
+        "train": "train/images",
+        "val": "val/images",
+        "test": "test/images",
+        "nc": len(names),
+        "names": names,
+    }
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def _print_split_summary(ds_root: Path) -> None:
+    for split in ("train", "val", "test"):
+        n_img = sum(1 for x in (ds_root / split / "images").iterdir() if x.suffix.lower() in IMG_EXTS)
+        n_lbl = sum(1 for x in (ds_root / split / "labels").glob("*.txt"))
+        print(f"  {split:<5}: {n_img} images, {n_lbl} labels")
+
+
 def build_balanced_train_list(dataset_root: Path, threshold: float = 0.02, max_repeat: int = 5) -> Path:
     """Tạo train_balanced.txt bằng Repeat Factor Sampling (RFS) để xử lý mất cân bằng lớp."""
     imgs_dir, lbls_dir = dataset_root / "train" / "images", dataset_root / "train" / "labels"
@@ -34,8 +66,7 @@ def build_balanced_train_list(dataset_root: Path, threshold: float = 0.02, max_r
     img_classes: list[tuple[Path, set[int]]] = []
     cls_img_cnt: Counter[int] = Counter()
     for img_p in img_paths:
-        lbl_p = lbls_dir / f"{img_p.stem}.txt"
-        classes = {int(l.split()[0]) for l in lbl_p.read_text(encoding="utf-8").splitlines() if l.strip()} if lbl_p.is_file() else set()
+        classes = _read_label_classes(lbls_dir / f"{img_p.stem}.txt")
         img_classes.append((img_p, classes))
         cls_img_cnt.update(classes)
 
@@ -74,26 +105,11 @@ def main() -> None:
     if ds_root is None:
         raise SystemExit(f"Không thấy train/images trong {DATA_DIR}. Chạy lại không có --skip-extract.")
 
-    col = "classes-en" if args.lang == "en" else "classes-vn"
-    with local_csv.open("r", encoding="utf-8-sig", newline="") as f:
-        names = dict(sorted((int(r["ID"].strip()), r[col].strip()) for r in csv.DictReader(f)))
-
-    cfg = {
-        "path": ds_root.resolve().as_posix(),
-        "train": "train/images",
-        "val": "val/images",
-        "test": "test/images",
-        "nc": len(names),
-        "names": names,
-    }
-    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    names = _load_class_names(local_csv, args.lang)
+    _write_dataset_config(ds_root, names)
 
     print(f"Config: {CONFIG_PATH} | Classes: {len(names)}")
-    for split in ("train", "val", "test"):
-        n_img = sum(1 for x in (ds_root / split / "images").iterdir() if x.suffix.lower() in IMG_EXTS)
-        n_lbl = sum(1 for x in (ds_root / split / "labels").glob("*.txt"))
-        print(f"  {split:<5}: {n_img} images, {n_lbl} labels")
+    _print_split_summary(ds_root)
 
     if args.balanced:
         txt = build_balanced_train_list(ds_root)

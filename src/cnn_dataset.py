@@ -14,30 +14,17 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
 def get_transforms(img_size: int = 128, is_train: bool = True) -> transforms.Compose:
-
+    ops: list[object] = [transforms.Resize((img_size, img_size))]
     if is_train:
-        return transforms.Compose(
+        ops.extend(
             [
-                transforms.Resize((img_size, img_size)),
                 transforms.ColorJitter(brightness=0.25, contrast=0.25, saturation=0.2),
                 transforms.RandomRotation(degrees=12),
-                transforms.RandomAffine(
-                    degrees=0,
-                    translate=(0.08, 0.08),
-                    scale=(0.9, 1.1),
-                ),
-                transforms.ToTensor(),
-                transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
+                transforms.RandomAffine(degrees=0, translate=(0.08, 0.08), scale=(0.9, 1.1)),
             ]
         )
-
-    return transforms.Compose(
-        [
-            transforms.Resize((img_size, img_size)),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
-        ]
-    )
+    ops.extend([transforms.ToTensor(), transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD)])
+    return transforms.Compose(ops)
 
 
 class TrafficSignCNNDataset(Dataset):
@@ -110,44 +97,17 @@ def create_dataloaders(
     )
 
     class_weights = compute_class_weights(train_ds, num_classes=num_classes)
+    pin_memory = torch.cuda.is_available()
 
+    sampler = None
     if use_weighted_sampler:
         sample_weights = [class_weights[label].item() for _, label in train_ds.samples]
-        sampler = WeightedRandomSampler(
-            weights=sample_weights,
-            num_samples=len(sample_weights),
-            replacement=True,
-        )
-        train_loader = DataLoader(
-            train_ds,
-            batch_size=batch_size,
-            sampler=sampler,
-            num_workers=num_workers,
-            pin_memory=torch.cuda.is_available(),
-        )
-    else:
-        train_loader = DataLoader(
-            train_ds,
-            batch_size=batch_size,
-            shuffle=True,
-            num_workers=num_workers,
-            pin_memory=torch.cuda.is_available(),
-        )
+        sampler = WeightedRandomSampler(weights=sample_weights, num_samples=len(sample_weights), replacement=True)
 
-    val_loader = DataLoader(
-        val_ds,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=torch.cuda.is_available(),
-    )
-    test_loader = DataLoader(
-        test_ds,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=torch.cuda.is_available(),
-    )
+    loader_kwargs = {"batch_size": batch_size, "num_workers": num_workers, "pin_memory": pin_memory}
+    train_loader = DataLoader(train_ds, shuffle=(sampler is None), sampler=sampler, **loader_kwargs)
+    val_loader = DataLoader(val_ds, shuffle=False, **loader_kwargs)
+    test_loader = DataLoader(test_ds, shuffle=False, **loader_kwargs)
 
     return train_loader, val_loader, test_loader, class_weights
 

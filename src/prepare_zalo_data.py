@@ -29,6 +29,18 @@ from PIL import Image
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 SPLIT_MAP = (("train", "train"), ("valid", "val"), ("test", "test"))
+METADATA_FIELDS = (
+    "split",
+    "filepath",
+    "class_id",
+    "orig_image",
+    "x1",
+    "y1",
+    "x2",
+    "y2",
+    "width",
+    "height",
+)
 
 
 def parse_data_yaml_names(yaml_path: Path) -> list[str]:
@@ -116,6 +128,117 @@ def build_class_remap(names: list[str]) -> tuple[list[str], dict[int, int]]:
     return new_names, remap
 
 
+def _clean_label_file(
+    label_path: Path,
+    remap: dict[int, int],
+    num_classes: int,
+    need_remap: bool,
+    stats: Counter,
+) -> list[tuple[int, float, float, float, float]]:
+    raw_lines = [
+        line.strip()
+        for line in label_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        if line.strip()
+    ]
+    cleaned_lines: list[str] = []
+    parsed_boxes: list[tuple[int, float, float, float, float]] = []
+    file_changed = False
+
+    for line in raw_lines:
+        parts = line.split()
+        if len(parts) < 5:
+            stats["invalid_lines"] += 1
+            file_changed = True
+            continue
+
+        old_cid = int(parts[0])
+        cid = remap.get(old_cid, old_cid)
+        if cid != old_cid:
+            file_changed = True
+
+        if len(parts) == 5:
+            xc, yc, w, h = map(float, parts[1:])
+        else:
+            coords = list(map(float, parts[1:]))
+            if len(coords) < 6 or len(coords) % 2 != 0:
+                stats["invalid_lines"] += 1
+                file_changed = True
+                continue
+            xc, yc, w, h = polygon_to_bbox(coords)
+            stats["polygons_converted"] += 1
+            file_changed = True
+
+        if not (0 <= cid < num_classes and w > 0 and h > 0):
+            stats["invalid_lines"] += 1
+            file_changed = True
+            continue
+
+        cleaned_lines.append(f"{cid} {xc:.6f} {yc:.6f} {w:.6f} {h:.6f}")
+        parsed_boxes.append((cid, xc, yc, w, h))
+
+    if file_changed or need_remap:
+        label_path.write_text("\n".join(cleaned_lines) + ("\n" if cleaned_lines else ""), encoding="utf-8")
+        if file_changed:
+            stats["label_files_updated"] += 1
+
+    return parsed_boxes
+
+
+def _crop_image_boxes(
+    img_path: Path,
+    stem: str,
+    parsed_boxes: list[tuple[int, float, float, float, float]],
+    dst_split: str,
+    split_cnn_dir: Path,
+    cnn_out_dir: Path,
+    pad_ratio: float,
+    min_size: int,
+    stats: Counter,
+    classes_seen: set[int],
+) -> list[dict[str, object]]:
+    records: list[dict[str, object]] = []
+    with Image.open(img_path) as raw_img:
+        img = raw_img.convert("RGB")
+        img_w, img_h = img.size
+
+        for obj_idx, (cid, xc, yc, w, h) in enumerate(parsed_boxes):
+            x1, y1, x2, y2 = yolo_to_pixel_box(xc, yc, w, h, img_w, img_h, pad_ratio=pad_ratio)
+            crop_w, crop_h = x2 - x1, y2 - y1
+            if crop_w < min_size or crop_h < min_size:
+                stats["boxes_skipped_small"] += 1
+                continue
+
+            cls_dir = split_cnn_dir / f"{cid:03d}"
+            cls_dir.mkdir(parents=True, exist_ok=True)
+            crop_path = cls_dir / f"{stem}_obj{obj_idx:02d}.jpg"
+            img.crop((x1, y1, x2, y2)).save(crop_path, format="JPEG", quality=95)
+
+            records.append(
+                {
+                    "split": dst_split,
+                    "filepath": crop_path.relative_to(cnn_out_dir).as_posix(),
+                    "class_id": cid,
+                    "orig_image": img_path.name,
+                    "x1": x1,
+                    "y1": y1,
+                    "x2": x2,
+                    "y2": y2,
+                    "width": crop_w,
+                    "height": crop_h,
+                }
+            )
+            stats["crops_saved"] += 1
+            classes_seen.add(cid)
+    return records
+
+
+def _write_metadata_csv(metadata_path: Path, records: list[dict[str, object]]) -> None:
+    with open(metadata_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(METADATA_FIELDS))
+        writer.writeheader()
+        writer.writerows(records)
+
+
 def clean_yolo_labels_and_crop(
     zalo_dir: Path,
     cnn_out_dir: Path,
@@ -140,57 +263,7 @@ def clean_yolo_labels_and_crop(
         classes_seen: set[int] = set()
 
         for label_path in sorted(labels_dir.glob("*.txt")):
-            raw_lines = [
-                line.strip()
-                for line in label_path.read_text(encoding="utf-8", errors="ignore").splitlines()
-                if line.strip()
-            ]
-
-            cleaned_lines: list[str] = []
-            parsed_boxes: list[tuple[int, float, float, float, float]] = []
-            file_changed = False
-
-            for line in raw_lines:
-                parts = line.split()
-                if len(parts) < 5:
-                    stats["invalid_lines"] += 1
-                    file_changed = True
-                    continue
-
-                old_cid = int(parts[0])
-                cid = remap.get(old_cid, old_cid)
-                if cid != old_cid:
-                    file_changed = True
-
-                if len(parts) == 5:
-                    xc, yc, w, h = map(float, parts[1:])
-                else:
-                    coords = list(map(float, parts[1:]))
-                    if len(coords) < 6 or len(coords) % 2 != 0:
-                        stats["invalid_lines"] += 1
-                        file_changed = True
-                        continue
-                    xc, yc, w, h = polygon_to_bbox(coords)
-                    stats["polygons_converted"] += 1
-                    file_changed = True
-
-                if not (0 <= cid < num_classes and w > 0 and h > 0):
-                    stats["invalid_lines"] += 1
-                    file_changed = True
-                    continue
-
-                cleaned_lines.append(f"{cid} {xc:.6f} {yc:.6f} {w:.6f} {h:.6f}")
-                parsed_boxes.append((cid, xc, yc, w, h))
-
-            # Ghi lại file nhãn YOLO nếu có chuyển polygon hoặc remap class ID
-            if file_changed or need_remap:
-                label_path.write_text(
-                    "\n".join(cleaned_lines) + ("\n" if cleaned_lines else ""),
-                    encoding="utf-8",
-                )
-                if file_changed:
-                    stats["label_files_updated"] += 1
-
+            parsed_boxes = _clean_label_file(label_path, remap, num_classes, need_remap, stats)
             img_path = find_image_for_label(images_dir, label_path.stem)
             if img_path is None:
                 continue
@@ -200,43 +273,12 @@ def clean_yolo_labels_and_crop(
                 stats["images_empty"] += 1
                 continue
 
-            with Image.open(img_path) as img:
-                img = img.convert("RGB")
-                img_w, img_h = img.size
-
-                for obj_idx, (cid, xc, yc, w, h) in enumerate(parsed_boxes):
-                    x1, y1, x2, y2 = yolo_to_pixel_box(
-                        xc, yc, w, h, img_w, img_h, pad_ratio=pad_ratio
-                    )
-                    crop_w = x2 - x1
-                    crop_h = y2 - y1
-                    if crop_w < min_size or crop_h < min_size:
-                        stats["boxes_skipped_small"] += 1
-                        continue
-
-                    cls_dir = split_cnn_dir / f"{cid:03d}"
-                    cls_dir.mkdir(parents=True, exist_ok=True)
-
-                    crop_name = f"{label_path.stem}_obj{obj_idx:02d}.jpg"
-                    crop_path = cls_dir / crop_name
-                    img.crop((x1, y1, x2, y2)).save(crop_path, format="JPEG", quality=95)
-
-                    all_records.append(
-                        {
-                            "split": dst_split,
-                            "filepath": crop_path.relative_to(cnn_out_dir).as_posix(),
-                            "class_id": cid,
-                            "orig_image": img_path.name,
-                            "x1": x1,
-                            "y1": y1,
-                            "x2": x2,
-                            "y2": y2,
-                            "width": crop_w,
-                            "height": crop_h,
-                        }
-                    )
-                    stats["crops_saved"] += 1
-                    classes_seen.add(cid)
+            all_records.extend(
+                _crop_image_boxes(
+                    img_path, label_path.stem, parsed_boxes, dst_split,
+                    split_cnn_dir, cnn_out_dir, pad_ratio, min_size, stats, classes_seen,
+                )
+            )
 
         print(
             f"[{dst_split:5s}] Ảnh gốc: {stats['images_total']:5d} | "
@@ -311,22 +353,7 @@ def main() -> None:
     )
 
     metadata_path = args.cnn_out_dir / "metadata.csv"
-    fieldnames = [
-        "split",
-        "filepath",
-        "class_id",
-        "orig_image",
-        "x1",
-        "y1",
-        "x2",
-        "y2",
-        "width",
-        "height",
-    ]
-    with open(metadata_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(all_records)
+    _write_metadata_csv(metadata_path, all_records)
 
     print(f"\nHoàn tất!")
     print(f"- Đầu vào YOLO sẵn sàng tại : {yaml_path}")
