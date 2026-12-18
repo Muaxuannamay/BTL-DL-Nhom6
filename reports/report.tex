@@ -121,8 +121,7 @@
     \item \textbf{Tên dự án:} Phát hiện và Nhận diện Biển báo Giao thông Việt Nam bằng Học sâu (YOLO11 vs Faster R-CNN)
     \item \textbf{Tên nhóm:} Nhóm 6
     \item \textbf{Học phần:} Deep Learning (2026 -- 2027)
-    \item \textbf{Bộ dữ liệu chính:} \texttt{Traffic-sign-detection-VietNam} (10.157 ảnh, 82 lớp biển báo Việt Nam)
-    \item \textbf{Bộ dữ liệu mở rộng:} \texttt{ZALO CHALLENGE 2025 - UPDATED-2} (24.494 ảnh, 181 lớp sau làm sạch)
+    \item \textbf{Bộ dữ liệu:} \texttt{Traffic-sign-detection-VietNam} (10.157 ảnh, 82 lớp biển báo Việt Nam)
     \item \textbf{Phạm vi:} Phân tích dữ liệu, chuẩn hóa pipeline đa mô hình, huấn luyện/tối ưu YOLO11 \& Faster R-CNN, đánh giá chuẩn COCO và demo video hành trình thời gian thực
 \end{itemize}
 
@@ -151,15 +150,13 @@
 Phát hiện biển báo giao thông là bài toán then chốt trong các hệ thống hỗ trợ lái xe nâng cao (ADAS) và xe tự hành. Trong bối cảnh đường phố Việt Nam, bài toán đối mặt với mật độ phương tiện cao, ánh sáng thay đổi mạnh, tán cây che khuất, số lượng lớp lớn (82 lớp với nhiều cặp lớp chỉ khác nhau hướng mũi tên hoặc trị số tốc độ) và tỷ lệ biển báo kích thước nhỏ ở xa rất cao. Mục tiêu chính của dự án bao gồm:
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt]
     \item Phân tích khám phá dữ liệu (EDA), kiểm định chất lượng và nhận diện rõ các rủi ro tiềm ẩn trong tập dữ liệu nguồn.
-    \item Thiết kế pipeline chuẩn hóa dùng chung một kho dữ liệu chuẩn YOLO cho cả hai mô hình phát hiện đối tượng (YOLO11 và Faster R-CNN), đồng thời chuẩn bị nhánh dữ liệu mở rộng cho CNN phân loại và bộ Zalo Challenge 2025.
+    \item Thiết kế pipeline chuẩn hóa dùng chung một kho dữ liệu chuẩn YOLO cho cả hai mô hình phát hiện đối tượng (YOLO11 và Faster R-CNN), đồng thời chuẩn bị thêm nhánh dữ liệu cắt ảnh cho bài toán phân loại CNN.
     \item Tối ưu huấn luyện YOLO11 (One-Stage) bằng Repeat Factor Sampling (RFS), tắt lật ngang và tinh chỉnh hậu xử lý video hành trình (Tiling, Class-agnostic NMS, ByteTrack + Weighted Vote).
     \item Huấn luyện mô hình Two-Stage Faster R-CNN (ResNet50-FPN-v2) và so sánh công bằng trực diện với YOLO11s trên cùng tập test 1.016 ảnh bằng cùng thước đo COCO (\texttt{torchmetrics}).
     \item Xây dựng hệ thống demo trực tiếp (ảnh, video 4K/1080p, webcam) với nhãn tiếng Việt chống chồng lấn.
 \end{itemize}
 
-\subsection{Nguồn dữ liệu}
-
-\subsubsection{Bộ dữ liệu chính: \texttt{Traffic-sign-detection-VietNam}}
+\subsection{Nguồn dữ liệu (\texttt{Traffic-sign-detection-VietNam})}
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt]
     \item \textbf{Nguồn:} Hugging Face Datasets (\texttt{star092304/Traffic-sign-detection-VietNam}), tải tự động qua \texttt{yolo/scripts/prepare\_data.py}.
     \item \textbf{Quy mô:} 10.157 ảnh kích thước $640\times640$ px kèm 19.748 hộp bao thuộc 82 lớp biển báo Việt Nam (trung bình 1{,}94 biển/ảnh).
@@ -170,13 +167,6 @@ Phát hiện biển báo giao thông là bài toán then chốt trong các hệ 
         \item Ảnh cận cảnh từ web dùng để bù mẫu cho các lớp biển báo hiếm.
     \end{itemize}
     \item \textbf{Đặc điểm metadata:} 100\% ảnh đã bị xóa EXIF (0/678 mẫu kiểm tra) và đổi tên tuần tự \texttt{0001.jpg}--\texttt{10157.jpg}; bao phủ đa dạng điều kiện thực tế (mưa, nắng gắt, tán cây che khuất, đông xe máy).
-\end{itemize}
-
-\subsubsection{Bộ dữ liệu mở rộng: \texttt{ZALO CHALLENGE 2025 - UPDATED-2}}
-\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
-    \item \textbf{Nguồn:} Roboflow Universe (\texttt{tin-vo/zalo-challenge-2025-updated-2-duarp}, định dạng YOLOv11), tách biệt hoàn toàn với bộ 82 lớp chính để tránh lẫn phân bố nhãn.
-    \item \textbf{Quy mô:} 24.494 ảnh gốc với 182 lớp ban đầu (còn 181 lớp chuẩn sau khi gộp lớp trùng tên do lỗi gõ \texttt{W- 207d} $\to$ \texttt{W-207d}) và 32.647 ảnh crop cho nhánh CNN phân loại.
-    \item \textbf{Mục đích sử dụng:} Chuẩn bị sẵn hạ tầng mở rộng qua \texttt{src/prepare\_zalo\_data.py} và \texttt{src/cnn\_dataset.py} phục vụ huấn luyện mở rộng và đánh giá liên miền.
 \end{itemize}
 
 \subsection{Đặc điểm chính của Dữ liệu}
@@ -215,8 +205,6 @@ Phát hiện biển báo giao thông là bài toán then chốt trong các hệ 
 \section{Làm sạch, Kiểm tra Chất lượng và Chuẩn hóa Dữ liệu}
 
 \subsection{Quy tắc Kiểm tra Chất lượng (QA Rules) và Rủi ro Dữ liệu}
-
-\subsubsection{QA cho bộ dữ liệu chính 82 lớp (\texttt{Traffic-sign-detection-VietNam})}
 Pipeline kiểm tra chất lượng trong \texttt{yolo/scripts/prepare\_data.py}, \texttt{faster\_rcnn/dataset.py} và \texttt{src/prepare\_cnn\_data.py} áp dụng các quy tắc:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
     \item \textbf{Kiểm tra định dạng nhãn YOLO:} Mỗi dòng phải đủ đúng 5 cột \texttt{cls xc yc w h}; loại bỏ dòng sai định dạng.
@@ -228,14 +216,6 @@ Pipeline kiểm tra chất lượng trong \texttt{yolo/scripts/prepare\_data.py}
         \item \textbf{Resize $640\times640$ không đồng nhất:} 59{,}7\% ảnh dùng viền đen (\textit{letterbox}), nhưng 40{,}3\% bị kéo giãn (\textit{stretch}) làm biển tròn méo thành bầu dục đứng ($P_{10}\; w/h = 0{,}55$).
         \item \textbf{Nhiễu nguồn web \& thiếu EXIF:} Lẫn một số biển tốc độ 50 dạng chữ nhật nước ngoài (\texttt{3626.jpg}) và không còn metadata thiết bị/thời gian chụp.
     \end{itemize}
-\end{enumerate}
-
-\subsubsection{QA cho bộ dữ liệu mở rộng Zalo Challenge 2025}
-Kịch bản \texttt{src/prepare\_zalo\_data.py} (thiết kế \textit{idempotent} -- chạy lại nhiều lần vẫn an toàn) áp dụng các quy tắc:
-\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
-    \item \textbf{Chuyển đổi nhãn Polygon $\to$ Bounding Box:} Toàn bộ dòng có $>5$ cột (đa giác chẵn tọa độ $\ge 6$ giá trị) được tính bao đóng $[x_{\min}, y_{\min}, x_{\max}, y_{\max}]$ chuẩn hóa về $[0, 1]$ rồi xuất lại chuẩn 5 cột.
-    \item \textbf{Hợp nhất lớp trùng tên:} Chuẩn hóa khoảng trắng quanh dấu gạch nối (\texttt{W- 207d} $\to$ \texttt{W-207d}) và đánh lại chỉ số liên tục $0..180$ (181 lớp).
-    \item \textbf{Chuẩn hóa đường dẫn \texttt{data.yaml}:} Đồng bộ cấu trúc \texttt{train/images}, \texttt{valid/images}, \texttt{test/images} và đổi \texttt{valid} $\to$ \texttt{val} khi xuất dữ liệu CNN.
 \end{enumerate}
 
 \subsection{Tác động của QA và Xử lý mất cân bằng lớp (RFS)}
@@ -256,7 +236,6 @@ với ngưỡng $t = 0{,}02$, lặp tối đa $r_{\max} = 5$, $f_c$ là tỷ l�
 Box siêu nhỏ ($< 10$ px) & Nhánh CNN (\texttt{prepare\_cnn\_data}) & 1.603 box & Loại khi cắt crop CNN \\
 Box suy biến ($< 1{,}0$ px) & Faster R-CNN (\texttt{dataset.py}) & Lọc trực tuyến & Bỏ qua tránh loss NaN \\
 Mất cân bằng lớp 45{,}2$\times$ & Train YOLO (\texttt{--balanced}) & 8.125 $\to$ 12.370 mẫu & Lặp chỉ mục RFS (không copy ảnh) \\
-Lớp trùng tên \texttt{W- 207d} & Bộ Zalo 2025 & 182 $\to$ 181 lớp & Remap ID \& ghi sạch \texttt{data.yaml} \\
 \bottomrule
 \end{tabular}%
 }
@@ -282,7 +261,7 @@ Lớp trùng tên \texttt{W- 207d} & Bộ Zalo 2025 & 182 $\to$ 181 lớp & Rema
 
 \subsubsection{Pipeline cho nhánh CNN phân loại (\texttt{src/})}
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt]
-    \item Cắt từng biển báo có đệm viền 5\% (\texttt{pad\_ratio=0.05}), loại bỏ crop $< 10$ px, lưu vào cấu trúc thư mục theo lớp kèm \texttt{metadata.csv} và \texttt{classes.json} (18.144 mẫu cho bộ 82 lớp; 32.647 mẫu cho bộ Zalo 181 lớp).
+    \item Cắt từng biển báo có đệm viền 5\% (\texttt{pad\_ratio=0.05}), loại bỏ crop $< 10$ px, lưu vào cấu trúc thư mục theo lớp kèm \texttt{metadata.csv} và \texttt{classes.json} (18.144 mẫu cho bộ 82 lớp).
     \item Nạp qua \texttt{src/cnn\_dataset.py} với chuẩn hóa ImageNet, tự động tính \texttt{class\_weights} và hỗ trợ \texttt{WeightedRandomSampler}.
 \end{itemize}
 
@@ -532,12 +511,22 @@ Loại bỏ hai lỗi phổ biến khi chạy phát hiện biển báo trên vid
 
 \subsubsection{Kết quả thực nghiệm trên video hành trình thực tế}
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt]
-    \item \textbf{Hiệu quả \texttt{dedup} trên \texttt{dashcam3.mp4} (frame 8000):}
+    \item \textbf{Hiệu quả \texttt{dedup} trên \texttt{dashcam3.mp4} (frame 8000) (Hình~\ref{fig:dedup_nms}):}
     \begin{itemize}[leftmargin=1.4em]
         \item \textit{60 km/h (87\%)} vs \textit{40 km/h (27\%)}: $\text{IoU} = 1{,}00 > 0{,}5 \to$ \textbf{LOẠI}.
         \item \textit{Cấm tải \& buýt (84\%)} vs \textit{Cấm tải (76\%)}: $\text{IoU} = 0{,}92 > 0{,}5 \to$ \textbf{LOẠI}.
         \item Các biển đứng cạnh nhau: $\text{IoU} = 0{,}00 \le 0{,}5 \to$ \textbf{GIỮ NGUYÊN}.
     \end{itemize}
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_dedup_nms.png}
+\caption{Minh họa Class-agnostic NMS (\texttt{dedup}, $\text{IoU} = 0{,}5$) trên dữ liệu thực tế \texttt{dashcam3.mp4} (frame 8000): loại bỏ hoàn toàn các hộp trùng khác lớp đè lên cùng một biển báo}
+\label{fig:dedup_nms}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
     \item \textbf{Hiệu quả ByteTrack + Weighted Vote trên \texttt{dashcam2.mp4} (Track \#21):}
 \end{itemize}
 
@@ -598,7 +587,7 @@ Trong cửa sổ 15 frame liên tiếp ($f = 345..359$), Track \#21 đã tích l
 \subsection{Giới hạn Dữ liệu và Tác động của Rò rỉ Khung hình}
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt]
     \item \textbf{Chất lượng dữ liệu đầu vào:} Rò rỉ khung hình liền kề ($\approx 96\%$) giữa \texttt{train} và \texttt{val}/\texttt{test} khiến chỉ số mAP trên tập test gốc phản ánh tối ưu trên miền dữ liệu có sẵn hơn là khả năng tổng quát tuyệt đối ngoài môi trường mới; đồng thời 40{,}3\% ảnh bị kéo giãn tỷ lệ có thể làm giảm độ nhạy khi gặp biển tròn chuẩn tỷ lệ ngoài thực tế.
-    \item \textbf{Giới hạn phạm vi thực nghiệm:} Tập trung so sánh định lượng chính trên bộ 82 lớp; nhánh Zalo 181 lớp và mô hình phân loại CNN đã hoàn thiện pipeline chuẩn bị dữ liệu nhưng chưa chạy huấn luyện đầy đủ để đối chiếu liên miền.
+    \item \textbf{Giới hạn phạm vi thực nghiệm:} Đánh giá định lượng hiện tập trung trên bộ dữ liệu 82 lớp; nhánh phân loại CNN (\texttt{src/cnn\_dataset.py}) đã hoàn thiện pipeline dữ liệu nhưng chưa huấn luyện đối chiếu theo kiến trúc 2 bước.
 \end{itemize}
 
 \subsection{Kết luận Tổng quát và Đề xuất}
@@ -610,7 +599,7 @@ Nhóm 6 đã xây dựng trọn vẹn hệ thống phát hiện biển báo giao
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
     \item \textbf{Chia tập theo đoạn video (\textit{Group Split}):} Loại bỏ hoàn toàn rò rỉ khung hình liền kề 96\% và xây dựng bộ test video hành trình tự quay độc lập.
     \item \textbf{Tối ưu sâu cho biển báo nhỏ:} Chạy ablation đầy đủ \texttt{--small-anchors} trên Faster R-CNN, tăng \texttt{imgsz=960/1280} hoặc bổ sung tầng P2 cho YOLO11s.
-    \item \textbf{Mở rộng quy mô 181 lớp \& liên miền:} Huấn luyện và đánh giá chéo trên bộ Zalo Challenge 2025 đã làm sạch bằng \texttt{src/prepare\_zalo\_data.py}, kết hợp kiểm thử kiến trúc hai bước \textit{Detector + CNN Classifier}.
+    \item \textbf{Đánh giá liên miền \& kiến trúc 2 bước:} Kiểm thử khả năng tổng quát trên thêm dữ liệu thực tế đa vùng miền và thử nghiệm kết hợp \textit{Detector (YOLO/Faster R-CNN) + Fine-grained CNN Classifier} từ \texttt{src/cnn\_dataset.py}.
     \item \textbf{Tối ưu phần cứng biên:} Xuất trọng số sang TensorRT FP16/INT8 kết hợp giữ nguyên lớp hậu xử lý \texttt{dedup} + ByteTrack + Weighted Vote.
 \end{enumerate}
 
@@ -622,7 +611,6 @@ Nhóm 6 đã xây dựng trọn vẹn hệ thống phát hiện biển báo giao
 \subsection{Nguồn dữ liệu}
 \begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
     \item \texttt{star092304}. \textit{Traffic-sign-detection-VietNam Dataset (82 classes, 10,157 images)}. Hugging Face Datasets. \url{https://huggingface.co/datasets/star092304/Traffic-sign-detection-VietNam}
-    \item \texttt{tin-vo}. \textit{ZALO CHALLENGE 2025 - UPDATED-2 Dataset (YOLOv11)}. Roboflow Universe. \url{https://universe.roboflow.com/tin-vo/zalo-challenge-2025-updated-2-duarp}
 \end{enumerate}
 
 \subsection{Công trình và Chuẩn đánh giá}
@@ -651,7 +639,7 @@ Nhóm 6 đã xây dựng trọn vẹn hệ thống phát hiện biển báo giao
     \begin{itemize}[leftmargin=1.4em]
         \item \texttt{yolo/scripts/prepare\_data.py}, \texttt{train.py}, \texttt{evaluate.py}, \texttt{predict.py}
         \item \texttt{faster\_rcnn/dataset.py}, \texttt{train.py}, \texttt{compare.py}, \texttt{predict.py}
-        \item \texttt{src/prepare\_cnn\_data.py}, \texttt{prepare\_zalo\_data.py}, \texttt{cnn\_dataset.py}
+        \item \texttt{src/prepare\_cnn\_data.py}, \texttt{cnn\_dataset.py}
     \end{itemize}
 \end{itemize}
 
@@ -691,7 +679,6 @@ BTL-DL-Nhom6/
 |   |-- runs/                  # git-ignored (trong so best.pt & log TB)
 |-- src/
 |   |-- prepare_cnn_data.py    # Cat anh bien bao 82 lop cho CNN
-|   |-- prepare_zalo_data.py   # Lam sach bo Zalo 2025 (181 lop) cho YOLO & CNN
 |   |-- cnn_dataset.py         # PyTorch Dataset & DataLoader cho CNN
 |-- reports/
     |-- report.tex             # Ma nguon bao cao ky thuat LaTeX
@@ -702,14 +689,15 @@ BTL-DL-Nhom6/
         |-- fig3_frcnn_training.png
         |-- fig4_model_comparison.png
         |-- fig5_qualitative_demo.png
+        |-- fig6_dedup_nms.png
 \end{lstlisting}
 
 \textbf{Giải thích các thư mục chính:}
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt]
     \item \texttt{yolo/}: Toàn bộ cấu hình và kịch bản chuẩn bị dữ liệu, huấn luyện, đánh giá COCO và demo suy luận thời gian thực cho họ YOLO11.
     \item \texttt{faster\_rcnn/}: Kịch bản đọc chung dữ liệu YOLO, huấn luyện Faster R-CNN (ResNet50-FPN-v2), đánh giá đối chiếu công bằng (\texttt{compare.py}) và demo.
-    \item \texttt{src/}: Pipeline chuẩn bị dữ liệu cho mô hình phân loại CNN và làm sạch bộ dữ liệu mở rộng Zalo Challenge 2025.
-    \item \texttt{reports/}: Chứa báo cáo kỹ thuật LaTeX/PDF và 5 biểu đồ minh họa chất lượng cao.
+    \item \texttt{src/}: Pipeline chuẩn bị dữ liệu cắt ảnh biển báo 82 lớp và DataLoader PyTorch cho mô hình phân loại CNN.
+    \item \texttt{reports/}: Chứa báo cáo kỹ thuật LaTeX/PDF và 6 biểu đồ minh họa chất lượng cao.
 \end{itemize}
 
 \subsection{Dependencies}
