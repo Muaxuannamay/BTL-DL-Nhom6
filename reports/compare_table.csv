@@ -1,6 +1,0 @@
-﻿Mô hình,Môi trường đánh giá,mAP@0.5,mAP@0.5:0.95,mAP_small,mAP_medium,mAP_large,FPS,Params (M)
-"Faster R-CNN (ResNet50-FPN-v2, 20 ep)",GPU T4 (README/Slide),0.9835,0.8358,0.7601,0.865,0.9345,16.72,43.67
-"YOLO11s (Balanced RFS, 80 ep)",GPU T4 (README/Slide),0.9851,0.8294,0.7605,0.8531,0.9058,60.7,9.46
-"Faster R-CNN (ResNet50-FPN-v2, 20 ep)",RTX 2050 4GB (compare.py),0.9835,0.8353,0.7612,0.8643,0.934,7.33,43.67
-"YOLO11s (Balanced RFS, 80 ep)",RTX 2050 4GB (compare.py),0.9841,0.8292,0.7578,0.8534,0.9058,26.78,9.46
-"YOLO11s (Balanced RFS, evaluate.py FP16)",RTX 2050 4GB (evaluate.py),0.9845,0.827,0.7573,0.8506,0.9069,35.63,9.46
