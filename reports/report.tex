@@ -97,8 +97,7 @@
 \end{tabular}\\[1.0cm]
 
 {\normalsize\bfseries Học phần:} Deep Learning\\[0.2cm]
-{\normalsize\bfseries Năm học:} 2026 -- 2027\\[0.2cm]
-{\normalsize\bfseries Commit Hash:} \texttt{a756863}
+{\normalsize\bfseries Năm học:} 2026 -- 2027
 
 \vfill
 \end{titlepage}
@@ -125,7 +124,6 @@
     \item \textbf{Bộ dữ liệu chính:} \texttt{Traffic-sign-detection-VietNam} (10.157 ảnh, 82 lớp biển báo Việt Nam)
     \item \textbf{Bộ dữ liệu mở rộng:} \texttt{ZALO CHALLENGE 2025 - UPDATED-2} (24.494 ảnh, 181 lớp sau làm sạch)
     \item \textbf{Phạm vi:} Phân tích dữ liệu, chuẩn hóa pipeline đa mô hình, huấn luyện/tối ưu YOLO11 \& Faster R-CNN, đánh giá chuẩn COCO và demo video hành trình thời gian thực
-    \item \textbf{Commit hash:} \texttt{a756863} - branch \texttt{main}
 \end{itemize}
 
 \subsection{Thành viên nhóm}
@@ -210,8 +208,6 @@ Phát hiện biển báo giao thông là bài toán then chốt trong các hệ 
 \caption{Thống kê mô tả phân chia 80/10/10 của bộ dữ liệu \texttt{Traffic-sign-detection-VietNam}}
 \label{tab:dataset_stats}
 \end{table}
-
-\textit{Chi tiết thống kê đầy đủ cả 82 lớp biển báo xem trong tệp \texttt{reports/compare\_table.xlsx} (sheet \texttt{Phan\_bo\_82\_Lop}).}
 
 % ============================================================
 % 3. LÀM SẠCH, KIỂM TRA CHẤT LƯỢNG VÀ CHUẨN HÓA DỮ LIỆU
@@ -380,7 +376,7 @@ Bảng~\ref{tab:frcnn_log} trích xuất trực tiếp các mốc hội tụ ti�
 \bottomrule
 \end{tabular}%
 }
-\caption{Diễn biến hội tụ 20 epoch của Faster R-CNN từ log TensorBoard (đủ 20 dòng trong \texttt{compare\_table.xlsx})}
+\caption{Các mốc hội tụ tiêu biểu qua 20 epoch của Faster R-CNN từ log TensorBoard}
 \label{tab:frcnn_log}
 \end{table}
 
@@ -651,7 +647,6 @@ Nhóm 6 đã xây dựng trọn vẹn hệ thống phát hiện biển báo giao
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt]
     \item \textbf{Repository:} \texttt{BTL-DL-Nhom6}
     \item \textbf{Branch:} \texttt{main}
-    \item \textbf{Commit hash:} \texttt{a756863}
     \item \textbf{Các kịch bản chính:}
     \begin{itemize}[leftmargin=1.4em]
         \item \texttt{yolo/scripts/prepare\_data.py}, \texttt{train.py}, \texttt{evaluate.py}, \texttt{predict.py}
@@ -701,8 +696,6 @@ BTL-DL-Nhom6/
 |-- reports/
     |-- report.tex             # Ma nguon bao cao ky thuat LaTeX
     |-- report.pdf             # Ban bao cao PDF hoan chinh
-    |-- compare_table.xlsx     # Bang tong hop so lieu 5 sheet (Excel)
-    |-- compare_table.csv      # Bang so sanh chinh (CSV UTF-8 BOM)
     |-- figures/
         |-- fig1_dataset_eda.png
         |-- fig2_yolo_ablation.png
@@ -716,7 +709,7 @@ BTL-DL-Nhom6/
     \item \texttt{yolo/}: Toàn bộ cấu hình và kịch bản chuẩn bị dữ liệu, huấn luyện, đánh giá COCO và demo suy luận thời gian thực cho họ YOLO11.
     \item \texttt{faster\_rcnn/}: Kịch bản đọc chung dữ liệu YOLO, huấn luyện Faster R-CNN (ResNet50-FPN-v2), đánh giá đối chiếu công bằng (\texttt{compare.py}) và demo.
     \item \texttt{src/}: Pipeline chuẩn bị dữ liệu cho mô hình phân loại CNN và làm sạch bộ dữ liệu mở rộng Zalo Challenge 2025.
-    \item \texttt{reports/}: Chứa báo cáo kỹ thuật LaTeX/PDF, tệp bảng số liệu so sánh Excel/CSV và 5 biểu đồ minh họa chất lượng cao.
+    \item \texttt{reports/}: Chứa báo cáo kỹ thuật LaTeX/PDF và 5 biểu đồ minh họa chất lượng cao.
 \end{itemize}
 
 \subsection{Dependencies}
